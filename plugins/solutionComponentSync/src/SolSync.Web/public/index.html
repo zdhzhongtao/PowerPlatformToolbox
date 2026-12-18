@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solution 组件查漏补缺与一键补齐 · solsync</title>
+  <script src="/toolbox-embed.js"></script>
+  <link rel="stylesheet" href="/toolbox-theme.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-icon" aria-hidden="true">⇄</span>
+    <h1>Solution 组件查漏补缺</h1>
+    <span class="tag mono" id="version-tag">solsync-web</span>
+  </div>
+  <div class="stepper" id="stepper">
+    <span class="step active" data-step="1"><b>1</b>连接环境</span>
+    <span class="step-arrow">→</span>
+    <span class="step" data-step="2"><b>2</b>选主包与来源包</span>
+    <span class="step-arrow">→</span>
+    <span class="step" data-step="3"><b>3</b>核对缺失与按钮</span>
+    <span class="step-arrow">→</span>
+    <span class="step" data-step="4"><b>4</b>一键补齐验证</span>
+  </div>
+  <div class="topbar-actions">
+    <button id="btn-demo" class="ghost small" title="无需连接真实环境，载入含 Command 按钮与实体覆盖的完整演示数据">先看演示数据</button>
+  </div>
+</header>
+
+<!-- 已连接后自动折叠为顶部一行紧凑环境状态栏 -->
+<div class="env-bar" id="env-bar" hidden>
+  <span class="env-badge" id="env-type-badge">Online</span>
+  <span class="env-url mono" id="env-url-text"></span>
+  <span class="env-meta" id="env-org-name"></span>
+  <span class="tag mono" id="env-api-ver">v9.2</span>
+  <span class="env-meta" id="env-user-text"></span>
+  <span class="spacer"></span>
+  <button id="btn-refresh-cache" class="small" title="清除当前会话缓存的 EntityDefinitions 与 solutioncomponentdefinitions">刷新元数据缓存</button>
+  <button id="btn-toggle-connect" class="small">切换环境 / 展开连接</button>
+  <button id="btn-disconnect" class="small danger-ghost">断开</button>
+</div>
+
+<main class="main-wrap">
+
+  <!-- ============ 区块 1：连接面板（Online + OP 本地版） ============ -->
+  <section class="panel connect-panel" id="connect-section">
+    <!-- 嵌入工作台且未连接时的精简提示卡片（隐藏独立登录表单，避免重复入口） -->
+    <div class="card hosted-connect-card" id="hosted-connect-card" hidden>
+      <div class="hosted-connect-left">
+        <strong>工作台当前未连接 Dataverse 环境</strong>
+        <span class="muted small">请在顶部连接栏连接一个 Online 或 OP 本地版环境，或直接点击右上角「先看演示数据」体验流程。</span>
+      </div>
+      <div class="hosted-connect-actions">
+        <button id="btn-hosted-open-conn" class="primary small">打开连接管理</button>
+      </div>
+    </div>
+
+    <div class="connect-grid" id="standalone-connect-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>① 连接 Dataverse / Dynamics 365 环境</h2>
+          <span class="muted small">所有密码与密钥仅驻留本机内存，绝不落盘</span>
+        </div>
+
+        <div class="field">
+          <label for="auth-mode">认证方式（覆盖 Online 国际版 / 中国区 21Vianet / OP 本地版）</label>
+          <select id="auth-mode">
+            <option value="interactive">Online · 交互登录（推荐，自动识别国际版 / 21Vianet）</option>
+            <option value="connstring">连接字符串直连（Online ServiceClient / OP AD / OP IFD 自动路由）</option>
+            <option value="clientsecret">Online · 应用密钥（ClientSecret）</option>
+            <option value="devicecode">Online · 设备码（DeviceCode）</option>
+            <option value="ad">OP 本地版 · AD / Windows 集成认证（NTLM / Kerberos）</option>
+            <option value="ifd">OP 本地版 · IFD / ADFS OAuth</option>
+            <option value="accesstoken">应急模式 · Bearer AccessToken 直连</option>
+          </select>
+        </div>
+
+        <div class="field" id="field-conn" hidden>
+          <label for="conn-string">Connection String</label>
+          <textarea id="conn-string" rows="3" spellcheck="false"
+            placeholder="Online: AuthType=ClientSecret;Url=https://org.crm.dynamics.com;ClientId=...;ClientSecret=...&#10;OP 本地版: AuthType=AD;Url=https://crm.corp.local/Contoso;Domain=CORP;Username=alice;Password=..."></textarea>
+          <div class="hint">Online 串原样交由 Dataverse SDK 处理；检测到 <code>AuthType=AD</code> 或 <code>Domain/IntegratedSecurity</code> 自动走原生 Windows NTLM/Kerberos；<code>AuthType=IFD</code> 走 ADFS OAuth。</div>
+        </div>
+
+        <div class="field" id="field-url">
+          <label for="org-url">组织地址（Org URL）</label>
+          <input type="text" id="org-url" class="mono" spellcheck="false"
+            placeholder="https://yourorg.crm.dynamics.com 或 OP: https://crm.corp.local/Contoso">
+          <div class="hint" id="url-hint">Online 支持国际版 <code>.dynamics.com</code> 与中国区 <code>.dynamics.cn</code>；OP 本地版请填写完整组织路径（如 <code>https://crm.corp.local/Contoso</code>），系统会严格保留路径不截断。</div>
+        </div>
+
+        <!-- Online 云与用户名 -->
+        <div class="grid2" id="row-cloud-user">
+          <div class="field" id="field-cloud">
+            <label for="cloud-select">云环境（Authority）</label>
+            <select id="cloud-select">
+              <option value="auto">自动（按域名识别国际版 / 21Vianet）</option>
+              <option value="china">中国区 21Vianet（login.chinacloudapi.cn）</option>
+              <option value="global">国际版 Global（login.microsoftonline.com）</option>
+            </select>
+          </div>
+          <div class="field" id="field-username">
+            <label for="username" id="username-label">登录提示 UPN（可留空）</label>
+            <input type="text" id="username" spellcheck="false" placeholder="user@contoso.com">
+          </div>
+        </div>
+
+        <!-- ClientId / TenantId -->
+        <div class="grid2" id="row-app-tenant" hidden>
+          <div class="field" id="field-client-id">
+            <label for="client-id">Application ID (ClientId)</label>
+            <input type="text" id="client-id" class="mono" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+          </div>
+          <div class="field" id="field-tenant-id">
+            <label for="tenant-id">Tenant ID</label>
+            <input type="text" id="tenant-id" class="mono" spellcheck="false" placeholder="Tenant GUID 或 contoso.onmicrosoft.com">
+          </div>
+        </div>
+
+        <!-- ClientSecret -->
+        <div class="field" id="field-client-secret" hidden>
+          <label for="client-secret">Client Secret</label>
+          <input type="password" id="client-secret" spellcheck="false" placeholder="仅在内存中使用，绝不写入磁盘">
+        </div>
+
+        <!-- OP AD 凭据选项 -->
+        <div id="row-op-ad" hidden>
+          <div class="field check-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="use-default-creds" checked>
+              <span>使用当前 Windows 登录凭据（免输入密码，自动走 NTLM / Kerberos）</span>
+            </label>
+          </div>
+          <div class="grid3" id="row-domain-user-pwd" hidden>
+            <div class="field">
+              <label for="ad-domain">Domain（域）</label>
+              <input type="text" id="ad-domain" spellcheck="false" placeholder="CORP">
+            </div>
+            <div class="field">
+              <label for="ad-username">Username</label>
+              <input type="text" id="ad-username" spellcheck="false" placeholder="alice">
+            </div>
+            <div class="field">
+              <label for="ad-password">Password</label>
+              <input type="password" id="ad-password" spellcheck="false" placeholder="仅驻留内存">
+            </div>
+          </div>
+        </div>
+
+        <!-- OP IFD ADFS Authority -->
+        <div class="field" id="field-adfs-authority" hidden>
+          <label for="adfs-authority">ADFS Authority 地址</label>
+          <input type="text" id="adfs-authority" class="mono" spellcheck="false" placeholder="https://adfs.corp.com/adfs">
+          <div class="hint">若已通过浏览器或脚本拿到 Bearer Token，也可直接填下方 AccessToken 应急兜底。</div>
+        </div>
+
+        <!-- AccessToken -->
+        <div class="field" id="field-access-token" hidden>
+          <label for="access-token">Bearer AccessToken</label>
+          <textarea id="access-token" rows="2" class="mono" spellcheck="false" placeholder="粘贴 eyJ0eXAiOi...（可不含 Bearer 前缀）"></textarea>
+        </div>
+
+        <!-- 自签名证书开关（OP / IFD / ConnString / AccessToken） -->
+        <div class="field check-row" id="field-self-signed" hidden>
+          <label class="checkbox-label warn-text">
+            <input type="checkbox" id="trust-self-signed">
+            <span>信任内网自签名 HTTPS 证书（仅限内网 OP 测试环境按需勾选，默认关闭）</span>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="btn-connect" class="primary">测试连接并进入</button>
+          <button id="btn-demo-inline" class="ghost">载入演示数据体验</button>
+          <span class="muted small" id="connect-spinner" hidden>正在验证 WhoAmI 并探测 Web API 版本…</span>
+        </div>
+      </div>
+
+      <!-- 右侧连接反馈与设备码提示卡片 -->
+      <div class="card connect-side">
+        <div class="card-head">
+          <h2>连接诊断与状态</h2>
+        </div>
+
+        <div id="device-code-box" class="device-box" hidden>
+          <div class="device-title">请在浏览器完成设备码登录</div>
+          <div class="device-code-row">
+            <code id="device-user-code" class="big-code"></code>
+            <button id="btn-copy-code" class="small">复制代码</button>
+            <a id="device-verify-link" href="#" target="_blank" rel="noopener" class="btn-link">打开登录页 ↗</a>
+          </div>
+          <div class="small muted" id="device-message"></div>
+          <div class="small accent-text" style="margin-top:6px;">等待授权完成后将自动探测环境并进入…</div>
+        </div>
+
+        <div id="connect-feedback" class="feedback-box">
+          <div class="muted">
+            <p style="margin-top:0;"><strong>连接说明：</strong></p>
+            <ul class="info-list">
+              <li>点击「测试连接并进入」会调用 <code>WhoAmI</code> 并自动按 <code>v9.2 → v9.1 → v9.0 → v8.2</code> 探测 Web API 版本。</li>
+              <li>连接成功后本区域将自动折叠为顶部状态栏，留出最大操作空间。</li>
+              <li>OP 本地版无 <code>solutioncomponentdefinitions</code> 表（404）时自动降级为内置静态字典。</li>
+              <li>本工具执行 <strong>只增不删</strong> 策略，且写入前强制弹出二次确认摘要。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 区块 2：左右分栏 Solution 选择 ============ -->
+  <section class="panel selector-panel" id="selector-section">
+    <div class="dual-layout">
+      <!-- 左侧：目标全量主包 -->
+      <div class="card sol-card target-card">
+        <div class="card-head">
+          <div class="sol-title">
+            <span class="role-badge target">目标主包</span>
+            <h2>左侧：全量 Solution（仅非托管）</h2>
+          </div>
+          <span class="muted small">支持粘贴 URL / GUID 或关键字搜索</span>
+        </div>
+
+        <div class="autocomplete-wrap">
+          <input type="text" id="target-input" class="mono" autocomplete="off" spellcheck="false"
+            placeholder="输入关键字搜索，或直接粘贴 Maker / Classic / OP Solution URL 或 GUID…">
+          <div class="dropdown" id="target-dropdown" hidden></div>
+        </div>
+
+        <div class="parse-status" id="target-parse-status" hidden></div>
+
+        <!-- 已选目标主包详情 -->
+        <div class="selected-target" id="selected-target-box" hidden>
+          <div class="st-main">
+            <div class="st-name" id="st-friendly"></div>
+            <div class="st-sub">
+              <code id="st-unique"></code>
+              <span class="tag ok" id="st-managed">非托管</span>
+              <span class="tag mono" id="st-version"></span>
+            </div>
+            <div class="st-id mono muted small" id="st-id"></div>
+          </div>
+          <button id="btn-clear-target" class="small ghost" title="清除目标主包">清除</button>
+        </div>
+
+        <!-- 常用全量包历史记录 Top 5 -->
+        <div class="history-bar" id="history-bar">
+          <div class="history-head">
+            <span class="small muted">常用全量包（Top 5 · 点击一键填充）</span>
+          </div>
+          <div class="history-chips" id="history-chips">
+            <span class="muted small">暂无历史记录，完成一次比对后自动记住。</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中间流向箭头 -->
+      <div class="flow-arrow" aria-hidden="true" title="从右侧多个来源子包查漏补缺到左侧全量主包">
+        <div class="flow-circle">←</div>
+        <div class="flow-label">补齐到主包</div>
+      </div>
+
+      <!-- 右侧：多个来源子包 -->
+      <div class="card sol-card source-card">
+        <div class="card-head">
+          <div class="sol-title">
+            <span class="role-badge source">来源子包</span>
+            <h2>右侧：多个功能 / 需求 Solution</h2>
+            <span class="count-pill" id="source-count-pill">0</span>
+          </div>
+          <div class="head-tools">
+            <button id="btn-toggle-batch" class="small ghost">批量粘贴 URL / 名称</button>
+            <button id="btn-clear-sources" class="small ghost" disabled>清空</button>
+          </div>
+        </div>
+
+        <div class="autocomplete-wrap">
+          <input type="text" id="source-input" class="mono" autocomplete="off" spellcheck="false"
+            placeholder="粘贴 Solution URL / GUID 自动加入列表，或敲关键字搜索添加（含非托管与托管）…">
+          <div class="dropdown" id="source-dropdown" hidden></div>
+        </div>
+
+        <div class="parse-status" id="source-parse-status" hidden></div>
+
+        <!-- 批量混贴框 -->
+        <div class="batch-box" id="batch-box" hidden>
+          <textarea id="batch-textarea" rows="3" class="mono" spellcheck="false"
+            placeholder="支持多行、逗号或分号混贴：Maker Portal URL / Classic edit.aspx URL / 裸 GUID / UniqueName"></textarea>
+          <div class="batch-actions">
+            <button id="btn-batch-resolve" class="small primary">解析并批量加入</button>
+            <button id="btn-batch-close" class="small ghost">收起</button>
+            <span class="muted small">自动按 Solution ID 去重</span>
+          </div>
+          <div class="batch-errors" id="batch-errors" hidden></div>
+        </div>
+
+        <!-- 已选来源子包列表 -->
+        <div class="source-list" id="source-list">
+          <div class="empty-hint muted small">尚未添加来源子包。可在上方连续粘贴 Solution URL 或关键字下拉选择。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 比对操作栏 -->
+    <div class="compare-bar">
+      <div class="compare-summary" id="compare-summary">
+        请先连接环境（或点击右上角「先看演示数据」），再选定左侧全量包与右侧来源子包。
+      </div>
+      <div class="compare-actions">
+        <button id="btn-compare" class="primary lg" disabled>开始查漏比对</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 区块 3：差异核对表与一键补齐 ============ -->
+  <section class="panel diff-panel" id="diff-section" hidden>
+    <!-- 顶部指标卡 -->
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-label">缺失待添加 (MISSING)</div>
+        <div class="kpi-val accent" id="kpi-missing">0</div>
+      </div>
+      <div class="kpi highlight-cmd">
+        <div class="kpi-label">Command / Ribbon 按钮（永不折叠）</div>
+        <div class="kpi-val cmd" id="kpi-cmd">0</div>
+      </div>
+      <div class="kpi highlight-warn">
+        <div class="kpi-label">实体包含范围升级</div>
+        <div class="kpi-val warn" id="kpi-upgrade">0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">已被全量实体包含（折叠）</div>
+        <div class="kpi-val muted" id="kpi-covered">0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">主包现有 / 来源并集</div>
+        <div class="kpi-val mono small-num" id="kpi-totals">0 / 0</div>
+      </div>
+    </div>
+
+    <!-- 告警提示条 -->
+    <div class="warnings-bar" id="warnings-bar" hidden></div>
+
+    <!-- 一键筛选芯片 + 组合过滤 + 导出 -->
+    <div class="card diff-card">
+      <div class="chip-bar">
+        <div class="filter-chips" id="filter-chips">
+          <button class="chip active" data-view="actionable">全部待补齐 <span class="c-num" id="chip-cnt-actionable">0</span></button>
+          <button class="chip cmd-chip" data-view="command">仅 Command / Ribbon 按钮 <span class="c-num" id="chip-cnt-cmd">0</span></button>
+          <button class="chip warn-chip" data-view="upgrade">实体范围升级 <span class="c-num" id="chip-cnt-upgrade">0</span></button>
+          <button class="chip muted-chip" data-view="covered">已被全量实体包含（折叠区） <span class="c-num" id="chip-cnt-covered">0</span></button>
+        </div>
+        <div class="spacer"></div>
+        <div class="export-btns">
+          <button id="btn-export-csv" class="small">导出 CSV</button>
+          <button id="btn-export-json" class="small">导出 JSON</button>
+        </div>
+      </div>
+
+      <div class="filter-toolbar">
+        <select id="filter-type" title="按组件类型筛选">
+          <option value="">全部组件类型</option>
+        </select>
+        <select id="filter-source" title="按来源子包筛选">
+          <option value="">全部来源子包</option>
+        </select>
+        <input type="search" id="filter-keyword" placeholder="搜索组件名 / SchemaName / 所属实体 / GUID…">
+        <span class="sep"></span>
+        <button id="btn-select-all" class="small">全选当前视图</button>
+        <button id="btn-invert-select" class="small">反选</button>
+        <button id="btn-clear-select" class="small">取消全选</button>
+        <span class="spacer"></span>
+        <span class="small muted" id="table-count-label"></span>
+      </div>
+
+      <div class="covered-notice" id="covered-notice" hidden>
+        以下组件均属于 <strong>8 类纯实体元数据子组件白名单</strong>（字段、关系、备用键、表单、视图、图表、系统表单、层级规则），且其所属实体在目标全量包中已设为「包含全部子组件 (<code>rootcomponentbehavior = 0</code>)」。默认不勾选；如需显式加入仍可手动勾选。
+      </div>
+
+      <!-- 实时进度条（执行同步时显示） -->
+      <div class="progress-bar-box" id="sync-progress-box" hidden>
+        <div class="progress-head">
+          <span id="sync-progress-text">正在准备执行…</span>
+          <span class="mono small" id="sync-progress-counts"></span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="sync-progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="diff-table">
+          <thead>
+            <tr>
+              <th class="col-chk"><input type="checkbox" id="chk-header" title="全选/取消当前视图"></th>
+              <th class="col-type">组件类型 / 标签</th>
+              <th class="col-name">组件名称与详情</th>
+              <th class="col-src">来源子包</th>
+              <th class="col-status">执行状态</th>
+            </tr>
+          </thead>
+          <tbody id="diff-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- 底部受控写入操作栏 -->
+      <div class="sync-footer">
+        <div class="sync-footer-left">
+          <span class="selected-stat" id="selected-stat">已勾选 <b>0</b> 项</span>
+          <label class="checkbox-label small" title="默认关闭：严格只添加用户勾选的组件，不自动带入隐式依赖">
+            <input type="checkbox" id="chk-add-required">
+            <span>包含必需依赖组件（<code>AddRequiredComponents</code>，默认关闭）</span>
+          </label>
+        </div>
+        <div class="sync-footer-right">
+          <button id="btn-retry-failed" class="warn-btn" hidden>仅重试失败项 (<span id="failed-count-btn">0</span>)</button>
+          <button id="btn-recompare" hidden>立即重新比对验证</button>
+          <button id="btn-open-confirm" class="primary lg" disabled>一键添加到全量包</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ 二次确认弹窗 ============ -->
+<div class="modal" id="confirm-modal" hidden>
+  <div class="modal-mask" data-close="1"></div>
+  <div class="modal-box" role="dialog" aria-labelledby="confirm-title">
+    <div class="modal-head">
+      <h2 id="confirm-title">确认添加到目标全量包（只增不删）</h2>
+      <button class="modal-x" data-close="1" title="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="confirm-meta" id="confirm-meta"></div>
+      <div class="confirm-cmd-callout" id="confirm-cmd-callout" hidden></div>
+      <div class="confirm-breakdown">
+        <div class="small muted" style="margin-bottom:6px;">将按依赖顺序分阶段执行（Entity → 子组件/选项集 → 应用/WebResource/组件库 → Command/Ribbon/Flow/插件），并发度 2：</div>
+        <table class="mini-table">
+          <thead>
+            <tr><th>组件类型</th><th style="text-align:right;">待添加数量</th></tr>
+          </thead>
+          <tbody id="confirm-type-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="hint">仅调用 <code>AddSolutionComponent</code>，绝不删除或修改现有组件；本次执行会写入本地 <code>logs/sync-audit.jsonl</code>。</span>
+      <button data-close="1">取消</button>
+      <button id="btn-confirm-sync" class="primary">确认执行添加</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="./app.js"></script>
+</body>
+</html>

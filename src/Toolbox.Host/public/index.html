@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Power Platform Toolbox</title>
+  <script src="/toolbox-embed.js"></script>
+  <link rel="stylesheet" href="/toolbox-theme.css">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- 顶部全局栏（46px）：品牌 + 统一连接切换器 + 主题切换 -->
+  <header class="topbar">
+    <div class="brand">
+      <button id="toggleSidebarBtn" class="icon-btn" title="折叠/展开左侧导航" aria-label="折叠/展开左侧导航">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg>
+      </button>
+      <span class="brand-mark" aria-hidden="true">PP</span>
+      <span class="brand-name">Power Platform Toolbox</span>
+    </div>
+
+    <div class="conn-bar">
+      <div class="conn-pill">
+        <span id="connStatusDot" class="status-dot off" title="连接状态"></span>
+        <span id="connTagBadge" class="env-tag hidden">DEV</span>
+        <select id="connSelect" class="conn-select" title="快速切换已保存的环境连接">
+          <option value="">选择环境连接…</option>
+        </select>
+        <button id="quickConnectBtn" class="btn btn-primary btn-xs" disabled>连接</button>
+        <button id="quickDisconnectBtn" class="btn btn-ghost btn-xs hidden">断开</button>
+      </div>
+      <span id="connMetaText" class="conn-meta">未连接环境</span>
+      <button id="manageConnBtn" class="btn btn-outline btn-xs">连接管理</button>
+      <button id="prefsBtn" class="btn btn-ghost btn-xs prefs-trigger" title="启动浏览器 / Profile 记忆与外观设置">
+        <span aria-hidden="true">⚙</span>
+        <span id="prefsBtnLabel">浏览器偏好</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主工作区（占满剩余 100vh，无外层双滚动条） -->
+  <div class="shell">
+    <!-- 左侧紧凑导航栏 -->
+    <aside id="sidebar" class="sidebar">
+      <div class="rail-header">
+        <span>工作台导航</span>
+        <button id="refreshAllBtn" class="icon-btn-sm" title="刷新插件与连接状态" aria-label="刷新状态">↻</button>
+      </div>
+      <div id="pluginRail" class="plugin-rail"></div>
+      <div class="rail-footer">
+        <span id="railSummary">就绪</span>
+      </div>
+    </aside>
+
+    <!-- 右侧多标签工作区 -->
+    <main class="workspace">
+      <div id="tabBar" class="tab-bar"></div>
+      <div id="tabPanels" class="tab-panels">
+        <!-- 首页：工具总览与分类筛选 -->
+        <section id="pane-home" class="tab-pane active home-pane">
+          <div class="home-inner">
+            <div id="deviceCodeBanner" class="device-code-banner hidden">
+              <div class="dc-left">
+                <strong>设备码登录进行中：</strong>
+                请打开 <a id="dcUrl" href="#" target="_blank" rel="noopener noreferrer"></a>，输入代码
+                <code id="dcCode" class="dc-code"></code>
+                <button id="dcCopyBtn" class="btn btn-outline btn-xs">复制代码</button>
+              </div>
+              <span id="dcMsg" class="muted">等待浏览器完成授权…</span>
+            </div>
+
+            <div class="home-toolbar">
+              <div class="home-title-group">
+                <h1 class="home-title">工具总览</h1>
+                <span id="homeCountMeta" class="home-count"></span>
+              </div>
+              <div class="home-controls">
+                <div id="homeCategoryChips" class="cat-chips">
+                  <button type="button" class="cat-chip active" data-cat="all">全部</button>
+                  <button type="button" class="cat-chip" data-cat="solution,release">发布与同步</button>
+                  <button type="button" class="cat-chip" data-cat="data,metadata">数据与元数据</button>
+                  <button type="button" class="cat-chip" data-cat="automation">自动化</button>
+                  <button type="button" class="cat-chip" data-cat="security,extension">安全与扩展</button>
+                </div>
+                <input id="homeSearch" type="search" class="home-search" placeholder="筛选工具…">
+              </div>
+            </div>
+
+            <div id="homeGrid" class="compact-grid"></div>
+
+            <footer class="home-footer">
+              <span>切换顶部环境连接时，所有已打开的插件将自动复用最新登录态，无需重复登录。</span>
+              <div class="home-footer-right">
+                <button type="button" id="footerBrowserBtn" class="footer-link-btn" title="点击设置下次启动工作台使用的浏览器或 Edge/Chrome 配置文件">
+                  启动浏览器：<strong id="footerBrowserText">系统默认浏览器</strong>
+                </button>
+                <span class="footer-sep">·</span>
+                <span id="hostInfoFoot" class="muted">127.0.0.1</span>
+              </div>
+            </footer>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- 统一连接管理器弹窗 -->
+  <div id="connModal" class="modal-backdrop hidden">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="connModalTitle">
+      <div class="modal-head">
+        <div class="modal-head-title">
+          <strong id="connModalTitle">连接管理中心</strong>
+          <span class="modal-head-sub">Online &amp; On-Premises 统一认证池 · DPAPI 本机加密</span>
+        </div>
+        <button id="closeConnModalBtn" class="icon-btn" title="关闭" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- 左侧：已保存连接列表 -->
+        <div class="conn-list-pane">
+          <div class="pane-toolbar">
+            <span>已保存连接 (<span id="savedConnCount">0</span>)</span>
+            <button id="addProfileBtn" class="btn btn-primary btn-xs">+ 新增</button>
+          </div>
+          <div id="savedConnList" class="saved-conn-list"></div>
+        </div>
+
+        <!-- 右侧：连接编辑与认证表单 -->
+        <div class="conn-form-pane">
+          <form id="connForm" autocomplete="off">
+            <input type="hidden" id="fId">
+
+            <div class="form-row-meta">
+              <label class="field">
+                <span>连接名称 *</span>
+                <input id="fName" type="text" placeholder="例如：Contoso CN UAT / 本地 OP" required>
+              </label>
+              <label class="field">
+                <span>环境标签</span>
+                <select id="fTag">
+                  <option value="DEV">DEV (开发)</option>
+                  <option value="UAT">UAT (测试)</option>
+                  <option value="PRD">PRD (生产)</option>
+                  <option value="OP">OP (本地版)</option>
+                  <option value="CUSTOM">自定义</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>标色</span>
+                <input id="fColor" type="color" value="#2563eb">
+              </label>
+            </div>
+
+            <div class="form-row-flex">
+              <label class="field">
+                <span>认证方式（Online / OP 全支持）</span>
+                <select id="fAuthMode">
+                  <option value="interactive">Online · 浏览器交互登录 (MSAL 推荐)</option>
+                  <option value="devicecode">Online · 设备码登录 (DeviceCode)</option>
+                  <option value="clientsecret">Online · 应用密钥 (ClientSecret)</option>
+                  <option value="certificate">Online · 客户端证书 (Certificate)</option>
+                  <option value="connstring">通用 · 连接字符串 (ConnectionString)</option>
+                  <option value="ad">OP 本地版 · AD / Windows 集成认证 (NTLM/Kerberos)</option>
+                  <option value="ifd">OP 本地版 · IFD / ADFS OAuth</option>
+                  <option value="accesstoken">应急 · Bearer AccessToken 直连</option>
+                </select>
+              </label>
+              <label class="field" data-modes="interactive,devicecode,clientsecret,certificate,connstring,accesstoken">
+                <span>云区域（Cloud）</span>
+                <select id="fCloud">
+                  <option value="auto">自动识别（按域名 .dynamics.cn / .com）</option>
+                  <option value="global">Global 国际版 (login.microsoftonline.com)</option>
+                  <option value="china">China 21Vianet 中国区 (login.chinacloudapi.cn)</option>
+                  <option value="usgov-gcc">US Gov GCC</option>
+                  <option value="usgov-high">US Gov GCC High</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-row-1" data-modes="interactive,devicecode,clientsecret,certificate,ad,ifd,accesstoken">
+              <label class="field">
+                <span>组织 URL（Online 如 https://org.crm.dynamics.cn；OP 如 http://crm.local:5555/OrgName，可直接贴 Organization.svc 地址）*</span>
+                <input id="fOrgUrl" type="text" placeholder="https://yourorg.crm.dynamics.cn 或 http://crm.local:5555/OrgName">
+              </label>
+            </div>
+
+            <div class="form-row-1" data-modes="connstring">
+              <label class="field">
+                <span>连接字符串（Connection String，支持 Online 与 AuthType=AD/IFD）</span>
+                <textarea id="fConnString" rows="2" placeholder="AuthType=ClientSecret;Url=https://...;ClientId=...;ClientSecret=... 或 AuthType=AD;Url=http://crm.local:5555/OrgName;Domain=CORP;Username=user;Password=..."></textarea>
+              </label>
+            </div>
+
+            <div class="form-row-flex" data-modes="interactive,devicecode,clientsecret,certificate,ifd">
+              <label class="field" data-modes="interactive,devicecode,clientsecret,certificate">
+                <span>Tenant ID（可留空自动 organizations；ClientSecret/Cert 必填）</span>
+                <input id="fTenantId" type="text" placeholder="租户 GUID 或 contoso.onmicrosoft.com">
+              </label>
+              <label class="field" data-modes="interactive,devicecode,clientsecret,certificate,ifd">
+                <span>Application / Client ID（交互/设备码留空使用微软公共客户端）</span>
+                <input id="fClientId" type="text" placeholder="留空自动使用 51f81489-...">
+              </label>
+            </div>
+
+            <div class="form-row-flex" data-modes="clientsecret,ifd">
+              <label class="field">
+                <span>Client Secret（已保存时留空表示保持不变）</span>
+                <input id="fClientSecret" type="password" placeholder="输入新密钥，留空保持已保存密钥">
+              </label>
+              <label class="field" data-modes="ifd">
+                <span>ADFS Authority 地址</span>
+                <input id="fAdfsAuthority" type="text" placeholder="https://adfs.corp.com/adfs">
+              </label>
+            </div>
+
+            <div class="form-row-flex" data-modes="certificate">
+              <label class="field">
+                <span>PFX 证书文件路径</span>
+                <input id="fCertPath" type="text" placeholder="C:\certs\app.pfx">
+              </label>
+              <label class="field">
+                <span>PFX 密码</span>
+                <input id="fCertPassword" type="password" placeholder="选填">
+              </label>
+              <label class="field">
+                <span>或 Windows 证书指纹 (Thumbprint)</span>
+                <input id="fCertThumb" type="text" placeholder="40位十六进制指纹">
+              </label>
+            </div>
+
+            <div class="form-row-1" data-modes="ad">
+              <label class="checkbox-inline">
+                <input id="fUseDefaultCreds" type="checkbox">
+                <span>使用当前 Windows 登录凭据（SSPI 域账号免密 NTLM / Kerberos）</span>
+              </label>
+            </div>
+
+            <div class="form-row-flex" data-modes="interactive,ad,ifd">
+              <label class="field" data-modes="ad,ifd">
+                <span>域 (Domain)</span>
+                <input id="fDomain" type="text" placeholder="CORP">
+              </label>
+              <label class="field">
+                <span>用户名 / LoginHint</span>
+                <input id="fUsername" type="text" placeholder="alice@corp.com 或 alice">
+              </label>
+              <label class="field" data-modes="ad,ifd">
+                <span>密码（已保存时留空保持不变）</span>
+                <input id="fPassword" type="password" placeholder="输入密码">
+              </label>
+            </div>
+
+            <div class="form-row-1" data-modes="accesstoken,ifd">
+              <label class="field">
+                <span>Bearer AccessToken（应急模式必填 / IFD 可选兜底）</span>
+                <textarea id="fAccessToken" rows="2" placeholder="粘贴 eyJ0eXAiOi...（仅用于直连）"></textarea>
+              </label>
+            </div>
+
+            <div class="form-row-flex" data-modes="interactive,devicecode,clientsecret,certificate,connstring">
+              <label class="field">
+                <span>Power Automate 环境 ID（可选，供 PA 日志工具复用）</span>
+                <input id="fPaEnvId" type="text" placeholder="例如 Default-xxxx-xxxx（选填）">
+              </label>
+              <label class="field">
+                <span>自定义 Authority（可选，覆盖默认云端点）</span>
+                <input id="fAuthority" type="text" placeholder="留空按云区域自动选择">
+              </label>
+            </div>
+
+            <div class="form-checks">
+              <label class="checkbox-inline">
+                <input id="fPersistSecrets" type="checkbox" checked>
+                <span>使用 Windows DPAPI 加密保存凭据与登录态（取消勾选则仅本次会话驻留内存）</span>
+              </label>
+              <label class="checkbox-inline" data-modes="ad,ifd,connstring,accesstoken">
+                <input id="fTrustSelfSigned" type="checkbox">
+                <span>信任自签名证书（OP 内网环境）</span>
+              </label>
+            </div>
+
+            <div id="formFeedback" class="form-feedback hidden"></div>
+
+            <div class="form-actions">
+              <button type="button" id="testConnBtn" class="btn btn-outline">测试连接</button>
+              <button type="submit" id="saveConnBtn" class="btn btn-outline">仅保存</button>
+              <button type="button" id="saveAndConnectBtn" class="btn btn-primary">保存并连接</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工作台偏好弹窗（浏览器 / Edge·Chrome Profile 记忆 + 外观主题） -->
+  <div id="prefsModal" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-prefs" role="dialog" aria-modal="true" aria-labelledby="prefsModalTitle">
+      <div class="modal-head">
+        <div class="modal-head-title">
+          <strong id="prefsModalTitle">工作台偏好设置</strong>
+          <span class="modal-head-sub">启动浏览器记忆与统一外观</span>
+        </div>
+        <button id="closePrefsModalBtn" class="icon-btn" title="关闭" aria-label="关闭">✕</button>
+      </div>
+      <div class="prefs-body">
+        <div class="prefs-section">
+          <div class="prefs-sec-title">下次启动使用的浏览器 / 配置文件</div>
+          <div class="prefs-sec-desc">固定使用某个 Edge 或 Chrome Profile 打开工作台（适合本机有多个公司/环境账号时，确保登录态落在正确账号），设置后自动记忆。</div>
+          <label class="field" style="margin-top:10px;">
+            <span>选择浏览器与配置文件</span>
+            <select id="browserProfileSelect">
+              <option value="">系统默认浏览器（推荐）</option>
+            </select>
+          </label>
+          <div id="browserPrefStatus" class="prefs-status"></div>
+          <div class="prefs-actions">
+            <button type="button" id="openInSelectedBrowserBtn" class="btn btn-outline btn-xs" title="切换到所选的浏览器配置文件打开工作台（仅在需要立刻切换账号窗口时点击）">用该配置新开窗口</button>
+          </div>
+        </div>
+
+        <div class="prefs-divider"></div>
+
+        <div class="prefs-section">
+          <div class="prefs-sec-title">界面外观主题</div>
+          <div class="prefs-sec-desc">切换后会立即同步到工作台主壳与全部已打开的插件页面。</div>
+          <div id="themeModeGroup" class="seg-group" style="margin-top:10px;">
+            <button type="button" class="seg-btn" data-theme-choice="light">☀ 浅色</button>
+            <button type="button" class="seg-btn" data-theme-choice="dark">☾ 深色</button>
+            <button type="button" class="seg-btn" data-theme-choice="system">跟随系统</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 插件日志查看弹窗 -->
+  <div id="logModal" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-sm" role="dialog" aria-modal="true" aria-labelledby="logModalTitle">
+      <div class="modal-head">
+        <strong id="logModalTitle">插件日志</strong>
+        <button id="closeLogModalBtn" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <pre id="logModalBody" class="log-pre"></pre>
+    </div>
+  </div>
+
+  <!-- 通用确认 / 提示弹窗（替代原生 alert / confirm） -->
+  <div id="dialogModal" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-xs" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <div class="modal-head">
+        <strong id="dialogTitle">提示</strong>
+        <button id="dialogCloseBtn" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div id="dialogBody" class="dialog-body"></div>
+      <div class="dialog-foot">
+        <button type="button" id="dialogCancelBtn" class="btn btn-outline">取消</button>
+        <button type="button" id="dialogOkBtn" class="btn btn-primary">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hostToast" class="host-toast hidden" role="status"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "1.0",
+  "environmentId": "Default-uat-001",
+  "flowId": "flow-close-period",
+  "flowName": "PE_ClosePeriod",
+  "runId": "0858400000000000002",
+  "status": "Failed",
+  "startTime": "2026-11-12T02:10:00Z",
+  "endTime": "2026-11-12T02:11:03Z",
+  "trigger": {
+    "name": "manual",
+    "type": "Request",
+    "status": "Succeeded",
+    "inputs": {
+      "headers": {
+        "Content-Type": "application/json",
+        "X-Correlation-Id": "corr-target-9999"
+      },
+      "body": {
+        "period": "2026-10",
+        "company": "CN02",
+        "force": "false",
+        "note": null,
+        "retry": 1
+      }
+    },
+    "outputs": {
+      "statusCode": 200,
+      "body": {
+        "requestId": "req-target-bbb",
+        "durationMs": 120
+      }
+    }
+  },
+  "actions": [
+    {
+      "name": "Update_record",
+      "type": "OpenApiConnection",
+      "status": "Failed",
+      "inputs": {
+        "host": { "connectionName": "shared_commondataserviceforapps" },
+        "parameters": {
+          "entityName": "cr_periods",
+          "recordId": "r1",
+          "item/state": "Open"
+        }
+      },
+      "outputs": {
+        "statusCode": 400,
+        "body": { "error": { "code": "BadRequest", "message": "Cannot update closed period" } },
+        "headers": {
+          "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.b3RoZXI.c2ln",
+          "X-Correlation-Id": "corr-target-9999"
+        }
+      }
+    },
+    {
+      "name": "List_rows",
+      "type": "OpenApiConnection",
+      "status": "Succeeded",
+      "inputs": {
+        "host": { "connectionName": "shared_commondataserviceforapps" },
+        "parameters": {
+          "entityName": "cr_periods",
+          "$filter": "cr_period eq '2026-10'",
+          "top": 50
+        }
+      },
+      "outputs": {
+        "statusCode": 200,
+        "body": {
+          "value": [
+            { "id": "r1", "state": "Closed" },
+            { "id": "r2", "state": "Closed" },
+            { "id": "r3", "state": "Open" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Send_email",
+      "type": "OpenApiConnection",
+      "status": "Succeeded",
+      "inputs": {
+        "parameters": {
+          "to": "ops@example.com",
+          "subject": "关账完成 2026-10",
+          "body": "period 2026-10 closed",
+          "cc": "finance@example.com"
+        }
+      },
+      "outputs": { "statusCode": 202 }
+    },
+    {
+      "name": "Archive_period",
+      "type": "OpenApiConnection",
+      "status": "Succeeded",
+      "inputs": { "parameters": { "period": "2026-10" } },
+      "outputs": { "statusCode": 201, "body": { "id": "archive-1" } }
+    },
+    {
+      "name": "Cleanup_temp",
+      "type": "Workflow",
+      "status": "Succeeded",
+      "inputs": { "enabled": true, "scope": "temp" },
+      "outputs": { "result": "done" }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "power-automate-flow-trigger",
+  "name": "Power Automate 日志查询",
+  "category": "automation",
+  "version": "1.0.0",
+  "runtime": "node-worker",
+  "order": 60,
+  "connection": {
+    "mode": "single",
+    "targets": ["power-automate-online"],
+    "writeAccess": false
+  },
+  "entry": {
+    "command": "node",
+    "args": ["server.js"],
+    "healthPath": "/api/health",
+    "mountPath": "/plugins/power-automate-flow-trigger",
+    "legacyPort": 3457
+  },
+  "ui": {
+    "accent": "#2563eb",
+    "tagline": "按 Trigger 入参 / Action 载荷 / 记录 ID 查 Flow Run，支持失败聚类与报告导出",
+    "detail": "同账号复用工作台 Online Entra ID 登录态（仅云端流适用）"
+  }
+}

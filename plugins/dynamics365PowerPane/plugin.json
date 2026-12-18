@@ -1,0 +1,18 @@
+{
+  "id": "dynamics365-power-pane",
+  "name": "Dynamics 365 Power Pane",
+  "category": "extension",
+  "version": "1.0.0",
+  "runtime": "external-extension",
+  "order": 80,
+  "connection": {
+    "mode": "none",
+    "targets": [],
+    "writeAccess": false
+  },
+  "ui": {
+    "accent": "#475569",
+    "tagline": "CRM 表单开发者浏览器扩展（MV3）：字段逻辑名切换、批量启用/显示、FetchXml 执行、实体跳转",
+    "detail": "Edge / Chrome 伴生扩展，直接复用浏览器当前 CRM 会话"
+  }
+}

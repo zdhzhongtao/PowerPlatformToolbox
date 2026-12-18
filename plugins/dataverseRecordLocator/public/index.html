@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dataverse 记录快速定位器</title>
+<script src="/toolbox-embed.js"></script>
+<link rel="stylesheet" href="/toolbox-theme.css">
+<style>
+  :root {
+    --bg: var(--tb-bg, #f4f6f9);
+    --panel: var(--tb-panel, #ffffff);
+    --soft: var(--tb-soft, #f8fafc);
+    --soft-hover: var(--tb-soft-hover, #f1f5f9);
+    --line: var(--tb-line, #e2e8f0);
+    --line-soft: var(--tb-line-soft, #eef2f6);
+    --line-strong: var(--tb-line-strong, #cbd5e1);
+    --fg: var(--tb-fg, #0f172a);
+    --fg-2: var(--tb-fg-2, #334155);
+    --muted: var(--tb-muted, #64748b);
+    --primary: var(--tb-primary, #2563eb);
+    --primary-hover: var(--tb-primary-hover, #1d4ed8);
+    --primary-soft: var(--tb-primary-soft, #eff6ff);
+    --primary-border: var(--tb-primary-border, #bfdbfe);
+    --ok: var(--tb-ok, #15803d);
+    --ok-bg: var(--tb-ok-bg, #ecfdf5);
+    --ok-border: var(--tb-ok-border, #bbf7d0);
+    --warn: var(--tb-warn, #b45309);
+    --warn-bg: var(--tb-warn-bg, #fffbeb);
+    --warn-border: var(--tb-warn-border, #fde68a);
+    --bad: var(--tb-bad, #dc2626);
+    --bad-bg: var(--tb-bad-bg, #fef2f2);
+    --bad-border: var(--tb-bad-border, #fecaca);
+    --th-bg: var(--tb-table-head, #f8fafc);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--tb-font, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif);
+    background: var(--bg); color: var(--fg);
+    padding: 16px 20px 28px; max-width: 1520px; margin: 0 auto; font-size: 13.5px;
+  }
+  .in-toolbox .standalone-head { display: none; }
+  h1 { font-size: 18px; margin-bottom: 4px; color: var(--fg); }
+  .subtitle { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; line-height: 1.6; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 14px; box-shadow: var(--tb-shadow-sm, 0 1px 2px rgba(15, 23, 42, .04));
+  }
+  .notice {
+    background: var(--primary-soft); border: 1px solid var(--primary-border); color: var(--fg-2);
+    border-radius: 8px; padding: 8px 12px; font-size: 12px; margin-bottom: 12px; line-height: 1.6;
+  }
+  .notice.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+  .auth {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    border-radius: 8px; padding: 9px 12px; font-size: 12.5px; margin-bottom: 12px; line-height: 1.6; border: 1px solid;
+  }
+  .auth.idle { background: var(--warn-bg); border-color: var(--warn-border); color: var(--fg); }
+  .auth.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+  .auth.pending { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+  .auth.bad { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad); }
+  .auth button {
+    border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px;
+    padding: 4px 12px; font-size: 12px; cursor: pointer;
+  }
+  .auth button.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  .auth button:disabled { opacity: .5; cursor: not-allowed; }
+  .auth .spin {
+    display: inline-block; width: 10px; height: 10px; border: 2px solid currentColor;
+    border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 14px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  input, select {
+    width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px;
+    font-size: 13px; font-family: inherit; background: var(--soft); color: var(--fg);
+  }
+  select option { background: var(--panel); color: var(--fg); }
+  input:focus, select:focus {
+    outline: none; border-color: var(--primary); background: var(--panel);
+    box-shadow: 0 0 0 2px var(--primary-soft);
+  }
+  .btn {
+    background: var(--primary); color: #fff; border: 1px solid var(--primary);
+    padding: 7px 16px; border-radius: 6px; font-size: 12.5px; cursor: pointer; font-weight: 600;
+    transition: background .12s, border-color .12s;
+  }
+  .btn:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn:disabled { opacity: .48; cursor: not-allowed; }
+  .btn-secondary { background: var(--panel); color: var(--fg); border: 1px solid var(--line); font-weight: 500; }
+  .btn-secondary:hover:not(:disabled) { background: var(--soft-hover); border-color: var(--line-strong); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .hint { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; color: var(--fg); }
+  th { background: var(--th-bg); font-size: 12px; color: var(--fg-2); font-weight: 600; position: sticky; top: 0; border-bottom: 1px solid var(--line); }
+  tbody tr:hover { background: var(--soft); }
+  .mono { font-family: var(--tb-mono, Consolas, monospace); font-size: 12px; word-break: break-all; }
+  .copy-btn {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 5px;
+    font-size: 11px; padding: 2px 8px; cursor: pointer; color: var(--fg-2);
+  }
+  .copy-btn:hover { background: var(--soft-hover); border-color: var(--line-strong); }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .spinner {
+    display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line);
+    border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; margin-right: 6px;
+  }
+  .err { color: var(--bad); font-size: 12.5px; }
+  .empty { color: var(--muted); text-align: center; padding: 28px; font-size: 13px; }
+  .hidden { display: none !important; }
+  .chip {
+    display: inline-block; background: var(--primary-soft); color: var(--primary);
+    border: 1px solid var(--primary-border); border-radius: 4px; padding: 1px 8px; font-size: 11.5px; margin-right: 4px;
+  }
+  .ctx {
+    background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--fg);
+    border-radius: 8px; padding: 8px 12px; font-size: 12px; margin-bottom: 12px;
+  }
+  pre {
+    font-family: var(--tb-mono, Consolas, monospace); font-size: 11.5px;
+    background: var(--soft); color: var(--fg-2); border: 1px solid var(--line);
+    border-radius: 6px; padding: 8px 10px; max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+  }
+  .tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .tab {
+    padding: 8px 16px; font-size: 13px; cursor: pointer; border: none; background: none;
+    color: var(--muted); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--fg); }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="standalone-head">
+  <h1>Dataverse 记录快速定位器</h1>
+  <div class="subtitle">经 Dataverse MCP 只读查询记录 · 按表 + GUID 精确定位，或按状态 / 错误类型 / 负责人 / 更新时间筛选</div>
+  <div class="notice">
+    只读工具：不会创建、更新或删除任何 Dataverse 记录。默认限制返回字段与记录数量。
+  </div>
+</div>
+
+<div id="authBar" class="auth idle hidden">
+  <span id="authText">检查登录状态…</span>
+  <button id="loginBtn" class="primary">登录 Dataverse</button>
+  <button id="logoutBtn" class="hidden">清除登录</button>
+</div>
+
+<div id="ctxBar" class="ctx hidden"></div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="record">记录定位</button>
+  <button class="tab" data-tab="templates">查询模板</button>
+  <button class="tab" data-tab="tools">MCP 能力</button>
+</div>
+
+<!-- 记录定位 -->
+<div id="tab-record">
+  <div class="card">
+    <div class="form-grid">
+      <div>
+        <label>表逻辑名</label>
+        <input id="table" placeholder="如 fcp_eventlog">
+      </div>
+      <div>
+        <label>记录 GUID（可留空 → 走条件查询）</label>
+        <input id="recordId" placeholder="00000000-0000-0000-0000-000000000000">
+      </div>
+      <div>
+        <label>返回字段（逗号分隔，留空用默认）</label>
+        <input id="fields" placeholder="fcp_lognumber,fcp_logstatus,modifiedon">
+      </div>
+      <div>
+        <label>返回条数上限</label>
+        <input id="top" type="number" value="10" min="1">
+      </div>
+      <div>
+        <label>排序</label>
+        <input id="orderBy" placeholder="modifiedon desc">
+      </div>
+      <div>
+        <label>模板</label>
+        <select id="templateSelect"><option value="">（不使用模板）</option></select>
+      </div>
+    </div>
+
+    <div class="form-grid" style="margin-top:14px">
+      <div>
+        <label>statecode</label>
+        <input id="statecode" type="number" placeholder="如 0">
+      </div>
+      <div>
+        <label>statuscode</label>
+        <input id="statuscode" type="number" placeholder="如 3">
+      </div>
+      <div>
+        <label>负责人 GUID</label>
+        <input id="owner" placeholder="_ownerid_value">
+      </div>
+      <div>
+        <label>错误类型（fcp_errortype）</label>
+        <input id="errorType" placeholder="如 Integration">
+      </div>
+      <div>
+        <label>更新时间起</label>
+        <input id="modifiedAfter" placeholder="2026-11-01 或 ISO">
+      </div>
+      <div>
+        <label>更新时间止</label>
+        <input id="modifiedBefore" placeholder="2026-11-13 或 ISO">
+      </div>
+    </div>
+
+    <div style="margin-top:14px">
+      <label>自定义 OData $filter（可选，会与上面条件 AND）</label>
+      <input id="filter" placeholder="fcp_lognumber eq 'ABC-001'">
+    </div>
+
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="goBtn">查询</button>
+      <button class="btn btn-secondary" id="saveTplBtn">保存为模板</button>
+      <span id="msg"></span>
+    </div>
+    <div class="hint">有 GUID 时按 GUID 精确查询（0/1 条，多条视为异常）；没有 GUID 时按条件查询，最多返回上面的条数。</div>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div id="resultSummary" class="summary"></div>
+      <div class="row">
+        <button class="btn btn-secondary" id="copyIdsBtn">复制所有记录 ID</button>
+        <button class="btn btn-secondary" id="copyLinksBtn">复制所有记录链接</button>
+        <button class="btn btn-secondary" id="copyJsonBtn">复制结果 JSON</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto"><table><thead id="resultHead"></thead><tbody id="resultBody"></tbody></table></div>
+    <div class="empty hidden" id="resultEmpty">没有匹配记录</div>
+  </div>
+</div>
+
+<!-- 模板 -->
+<div id="tab-templates" class="hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <label>已保存的查询模板</label>
+        <div class="hint" id="tplFile"></div>
+      </div>
+      <button class="btn btn-secondary" id="refreshTplBtn">刷新</button>
+    </div>
+    <div style="margin-top:12px" id="tplList"><div class="empty">加载中…</div></div>
+  </div>
+</div>
+
+<!-- MCP -->
+<div id="tab-tools" class="hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <label>MCP 服务端工具目录</label>
+        <div class="hint" id="mcpEndpoint"></div>
+      </div>
+      <button class="btn btn-secondary" id="refreshToolsBtn">重新读取</button>
+    </div>
+    <div style="margin-top:12px" id="toolsBody"><div class="empty">点击「重新读取」探测</div></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+
+let cfg = null;
+let lastResult = null;
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+const API_BASE = new URL('.', window.location.href).pathname.replace(/\/+$/, '');
+function resolveApiUrl(p) {
+  if (typeof p === 'string' && p.startsWith('/api/')) return `${API_BASE}${p}`;
+  return p;
+}
+
+async function api(path, opts) {
+  const res = await fetch(resolveApiUrl(path), opts);
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = { error: text.slice(0, 300) }; }
+  if (!res.ok) {
+    const err = new Error((data && data.error) || `HTTP ${res.status}`);
+    err.status = res.status;
+    err.kind = data && data.kind;
+    err.hint = data && data.hint;
+    err.detail = data && data.detail;
+    throw err;
+  }
+  return data;
+}
+
+function showMsg(text, isErr) {
+  $('msg').innerHTML = isErr ? `<span class="err">${esc(text)}</span>` : esc(text);
+}
+
+// ---- auth bar（页面内登录，不需要回到终端） ----
+let authTimer = null;
+
+function renderAuth(a) {
+  const bar = $('authBar');
+  const text = $('authText');
+  const loginBtn = $('loginBtn');
+  const logoutBtn = $('logoutBtn');
+  bar.classList.remove('hidden', 'idle', 'ok', 'pending', 'bad');
+  loginBtn.disabled = false;
+
+  if (a.hostedInToolbox) {
+    logoutBtn.classList.add('hidden');
+    if (a.hostedConnection) {
+      // 宿主顶部栏已清晰展示当前连接，隐藏重复的绿色认证横幅
+      bar.classList.add('hidden');
+      const hc = a.hostedConnection;
+      if ($('mcpEndpoint')) $('mcpEndpoint').textContent = `网关: Toolbox 统一 Web API · 环境: ${hc.orgUrl}`;
+    } else {
+      bar.classList.remove('hidden');
+      bar.classList.add('idle');
+      text.innerHTML = '工作台当前尚未连接环境，请先在顶部连接栏连接一个 Online 或 OP 环境。';
+      loginBtn.textContent = '打开连接管理';
+      loginBtn.onclick = () => {
+        try { window.parent.postMessage({ type: 'toolbox:open-connection-manager' }, window.location.origin); } catch {}
+      };
+    }
+    return;
+  }
+
+  logoutBtn.classList.toggle('hidden', !a.tokenCached && a.status !== 'success');
+
+  if (a.status === 'pending') {
+    bar.classList.add('pending');
+    text.innerHTML = `<span class="spin"></span> ${esc(a.message || '等待浏览器授权…')}（最多 180 秒，结束后本页会自动更新）`;
+    loginBtn.disabled = true;
+    loginBtn.textContent = '等待授权…';
+    return;
+  }
+
+  loginBtn.textContent = a.tokenCached ? '重新登录' : '登录 Dataverse';
+
+  if (a.status === 'success') {
+    bar.classList.add('ok');
+    text.innerHTML = `${esc(a.message)}${a.scope ? `　<span class="mono">scope: ${esc(a.scope)}</span>` : ''}`;
+    logoutBtn.classList.remove('hidden');
+    return;
+  }
+
+  if (a.status === 'error') {
+    bar.classList.add('bad');
+    text.innerHTML = `登录失败：${esc(a.message)}${a.hint ? `<br>→ ${esc(a.hint)}` : ''}`;
+    return;
+  }
+
+  if (a.tokenCached) {
+    const who = a.account || a.cachedAccount;
+    const expText = a.expiresAt ? new Date(a.expiresAt).toLocaleString() : null;
+    if (a.expired === true) {
+      bar.classList.add('bad');
+      text.innerHTML = `已缓存账号${who ? ` <span class="mono">${esc(who)}</span>` : ''} 的令牌已过期${expText ? `（${esc(expText)}）` : ''}，请点右侧「重新登录」。`;
+    } else {
+      bar.classList.add('ok');
+      text.innerHTML = `已登录${who ? `：<span class="mono">${esc(who)}</span>` : '（本机存在 Dataverse token 缓存）'}`
+        + (expText ? `　<span class="muted">有效期至 ${esc(expText)}</span>` : '')
+        + '。若查询报 AUTH，点「重新登录」。';
+    }
+  } else {
+    bar.classList.add('idle');
+    text.innerHTML = '尚未登录 Dataverse：点右侧「登录 Dataverse」，浏览器会弹出授权窗口；也可在终端执行 <code>node src/cli.js login</code>。';
+  }
+}
+
+async function refreshAuth({ refresh = false } = {}) {
+  try {
+    const a = await api(refresh ? '/api/auth/status?refresh=1' : '/api/auth/status');
+    renderAuth(a);
+    if (a.status === 'pending') pollAuth();
+  } catch (e) { /* 保持静默，不打断主流程 */ }
+}
+
+function pollAuth() {
+  if (authTimer) clearInterval(authTimer);
+  authTimer = setInterval(async () => {
+    let a;
+    try { a = await api('/api/auth/status'); } catch (e) { return; }
+    renderAuth(a);
+    if (a.status === 'pending') return;
+    clearInterval(authTimer);
+    authTimer = null;
+    if (cfg) cfg.cachedToken = a.tokenCached;
+    if (a.status === 'success') showMsg('已登录 Dataverse，可以开始查询。');
+  }, 1500);
+}
+
+$('loginBtn').addEventListener('click', async () => {
+  $('loginBtn').disabled = true;
+  try {
+    renderAuth(await api('/api/login', { method: 'POST' }));
+  } catch (e) {
+    // 409 = 已有登录在进行中，继续轮询即可
+    if (e.status !== 409) {
+      $('loginBtn').disabled = false;
+      showMsg(`发起登录失败: ${e.message}`, true);
+      return;
+    }
+  }
+  pollAuth();
+});
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    renderAuth(await api('/api/logout', { method: 'POST' }));
+    if (cfg) cfg.cachedToken = false;
+    showMsg('已清除本工具的 Dataverse token 缓存。');
+  } catch (e) {
+    showMsg(`清除登录失败: ${e.message}`, true);
+  }
+});
+
+// ---- load config ----
+(async () => {
+  try {
+    cfg = await api('/api/config');
+  } catch (e) {
+    showMsg(`读取配置失败: ${e.message}`, true);
+    return;
+  }
+  $('mcpEndpoint').textContent = `端点: ${cfg.mcpEndpoint}　环境: ${cfg.environmentUrl}`;
+  if (cfg.defaultTable) $('table').value = cfg.defaultTable;
+  if (cfg.defaultFields && cfg.defaultFields.length) $('fields').value = cfg.defaultFields.join(',');
+  if (cfg.maxTop) $('top').max = cfg.maxTop;
+  // context from URL (handed over by the Power Automate log tool)
+  const ctx = [];
+  if (params.get('runId')) ctx.push(`来源 Run: <span class="mono">${esc(params.get('runId'))}</span>`);
+  if (params.get('flowId')) ctx.push(`Flow: <span class="mono">${esc(params.get('flowId'))}</span>`);
+  const t = params.get('table'); if (t) $('table').value = t;
+  const id = params.get('recordId') || params.get('id'); if (id) $('recordId').value = id;
+  const f = params.get('fields'); if (f) $('fields').value = f;
+  if (ctx.length) {
+    const bar = $('ctxBar');
+    bar.classList.remove('hidden');
+    bar.innerHTML = `已从日志工具接收上下文：${ctx.join('　·　')}${t ? `　·　表 <span class="mono">${esc(t)}</span>` : ''}${id ? `　·　记录 <span class="mono">${esc(id)}</span>` : ''}`;
+  }
+  loadTemplates();
+  refreshAuth();
+  window.addEventListener('message', (ev) => {
+    if (ev.origin !== window.location.origin) return;
+    if (ev.data && ev.data.type === 'toolbox:connection-changed') {
+      refreshAuth({ refresh: true }).then(() => api('/api/config')).then((c) => { if (c) cfg = c; }).catch(() => {});
+    }
+  });
+  if (window.parent && window.parent !== window) {
+    try { window.parent.postMessage({ type: 'toolbox:ready' }, window.location.origin); } catch {}
+  }
+})();
+
+// ---- tabs ----
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  ['record', 'templates', 'tools'].forEach(name => $('tab-' + name).classList.toggle('hidden', name !== t.dataset.tab));
+}));
+
+function conditions() {
+  const c = {};
+  const sc = $('statecode').value.trim(); if (sc !== '') c.statecode = Number(sc);
+  const stc = $('statuscode').value.trim(); if (stc !== '') c.statuscode = Number(stc);
+  if ($('owner').value.trim()) c.ownerId = $('owner').value.trim();
+  if ($('errorType').value.trim()) c.errorType = $('errorType').value.trim();
+  if ($('modifiedAfter').value.trim()) c.modifiedAfter = $('modifiedAfter').value.trim();
+  if ($('modifiedBefore').value.trim()) c.modifiedBefore = $('modifiedBefore').value.trim();
+  return Object.keys(c).length ? c : null;
+}
+
+function parseLocalTimeMs(s) {
+  if (!s) return null;
+  const v = String(s).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return Date.parse(`${v}T00:00:00+08:00`);
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(v)) {
+    const norm = v.replace(' ', 'T');
+    return Date.parse((/\d{2}:\d{2}:\d{2}$/.test(norm) ? norm : `${norm}:00`) + '+08:00');
+  }
+  const t = Date.parse(v);
+  return Number.isNaN(t) ? null : t;
+}
+
+function currentSpec() {
+  const fields = $('fields').value.split(',').map(s => s.trim()).filter(Boolean);
+  const rawTop = $('top').value.trim();
+  const top = rawTop === '' ? 10 : Number(rawTop);
+  return {
+    table: $('table').value.trim(),
+    recordId: $('recordId').value.trim(),
+    fields,
+    top,
+    orderBy: $('orderBy').value.trim() || undefined,
+    filter: $('filter').value.trim() || undefined,
+    conditions: conditions() || undefined,
+  };
+}
+
+$('goBtn').addEventListener('click', async () => {
+  const spec = currentSpec();
+  if (!spec.table) { showMsg('请填写表逻辑名', true); return; }
+  if (!spec.recordId) {
+    if (!Number.isFinite(spec.top) || spec.top <= 0) {
+      showMsg('返回条数上限必须是大于 0 的数字', true);
+      return;
+    }
+    if (spec.conditions && spec.conditions.modifiedAfter && spec.conditions.modifiedBefore) {
+      const a = parseLocalTimeMs(spec.conditions.modifiedAfter);
+      const b = parseLocalTimeMs(spec.conditions.modifiedBefore);
+      if (a != null && b != null && a > b) {
+        showMsg('更新时间起不能晚于更新时间止', true);
+        return;
+      }
+    }
+  }
+  $('goBtn').disabled = true;
+  showMsg('查询中…');
+  $('resultCard').classList.add('hidden');
+  try {
+    let data;
+    if (spec.recordId) {
+      data = await api('/api/get', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ table: spec.table, recordId: spec.recordId, fields: spec.fields }),
+      });
+      data.records = data.records || [];
+      data.count = data.count || 0;
+      data.links = [data.url];
+    } else {
+      data = await api('/api/query', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(spec),
+      });
+    }
+    lastResult = data;
+    renderResult(data);
+    showMsg('');
+  } catch (e) {
+    const hint = e.hint ? `（${e.hint}）` : '';
+    showMsg(`${e.kind || 'ERROR'}: ${e.message}${hint}`, true);
+  } finally {
+    $('goBtn').disabled = false;
+  }
+});
+
+function renderResult(data) {
+  $('resultCard').classList.remove('hidden');
+  const fields = (data.spec && data.spec.fields && data.spec.fields.length)
+    ? data.spec.fields
+    : Object.keys((data.records[0] && data.records[0].values) || {});
+  $('resultSummary').innerHTML = `表 <b>${esc(data.table)}</b>　命中 <b>${data.count}</b> 条`
+    + (data.spec && data.spec.filter ? `　<span class="muted">条件: ${esc(data.spec.filter)}</span>` : '');
+
+  $('resultHead').innerHTML = '<tr><th style="width:40px">#</th><th>记录 ID</th>'
+    + fields.map(f => `<th>${esc(f)}</th>`).join('')
+    + '<th style="width:120px">操作</th></tr>';
+
+  const body = $('resultBody');
+  body.innerHTML = '';
+  $('resultEmpty').textContent = '没有匹配记录';
+  if (!data.count) {
+    $('resultEmpty').classList.remove('hidden');
+    if (data.rawText) $('resultEmpty').textContent = `没有匹配记录。MCP 原始返回：${data.rawText}`;
+    return;
+  }
+  $('resultEmpty').classList.add('hidden');
+  data.records.forEach((r, i) => {
+    const link = r.id ? `${cfg.environmentUrl}/main.aspx?pagetype=entityrecord&etn=${encodeURIComponent(data.table)}&id=${encodeURIComponent(r.id)}` : null;
+    const cells = fields.map(f => {
+      const v = r.values[f];
+      const disp = r.display && r.display[f];
+      if (disp != null) return `<td>${esc(disp)}${v != null && String(v) !== String(disp) ? `<div class="muted mono">${esc(v)}</div>` : ''}</td>`;
+      return `<td class="mono">${v == null ? '-' : esc(typeof v === 'object' ? JSON.stringify(v) : v)}</td>`;
+    }).join('');
+    const idCell = r.id
+      ? `${esc(r.id)}<br><button class="copy-btn" data-copy="${esc(r.id)}">复制</button>`
+      : '-';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i + 1}</td>
+      <td class="mono">${idCell}</td>
+      ${cells}
+      <td>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">打开记录 ↗</a>` : '-'}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+function flash(btn, text, fallback) {
+  if (!btn) return;
+  const orig = btn.dataset.origLabel || fallback || btn.textContent;
+  btn.dataset.origLabel = orig;
+  btn.textContent = text;
+  if (btn._flashTimer) clearTimeout(btn._flashTimer);
+  btn._flashTimer = setTimeout(() => { btn.textContent = orig; }, 1200);
+}
+
+function copyText(text, btn, fallbackLabel) {
+  if (!navigator.clipboard || !navigator.clipboard.writeText) {
+    showMsg('当前浏览器环境不支持剪贴板 API，请手动复制', true);
+    return;
+  }
+  navigator.clipboard.writeText(text)
+    .then(() => flash(btn, '已复制', fallbackLabel))
+    .catch((err) => showMsg(`复制失败: ${(err && err.message) || err}`, true));
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-copy]');
+  if (!btn) return;
+  const v = btn.dataset.copy;
+  if (!v) return;
+  copyText(v, btn, '复制');
+});
+
+function recordLinks() {
+  if (!lastResult) return [];
+  const table = lastResult.table;
+  return (lastResult.records || []).filter(r => r.id).map(r =>
+    `${cfg.environmentUrl}/main.aspx?pagetype=entityrecord&etn=${encodeURIComponent(table)}&id=${encodeURIComponent(r.id)}`);
+}
+$('copyIdsBtn').addEventListener('click', () => {
+  const ids = (lastResult && lastResult.records || []).map(r => r.id).filter(Boolean);
+  if (!ids.length) { showMsg('暂无可复制的记录 ID', true); return; }
+  copyText(ids.join('\n'), $('copyIdsBtn'), '复制所有记录 ID');
+});
+$('copyLinksBtn').addEventListener('click', () => {
+  const links = recordLinks();
+  if (!links.length) { showMsg('暂无可复制的记录链接', true); return; }
+  copyText(links.join('\n'), $('copyLinksBtn'), '复制所有记录链接');
+});
+$('copyJsonBtn').addEventListener('click', () => {
+  if (!lastResult) { showMsg('暂无可复制的结果', true); return; }
+  copyText(JSON.stringify(lastResult, null, 2), $('copyJsonBtn'), '复制结果 JSON');
+});
+
+// ---- templates ----
+async function loadTemplates() {
+  try {
+    const data = await api('/api/templates');
+    $('tplFile').textContent = `文件: ${data.file}`;
+    const sel = $('templateSelect');
+    sel.innerHTML = '<option value="">（不使用模板）</option>' + data.templates.map(t =>
+      `<option value="${esc(t.name)}">${esc(t.name)} · ${esc(t.table)}</option>`).join('');
+    const list = $('tplList');
+    if (!data.templates.length) {
+      list.innerHTML = '<div class="empty">暂无模板。可在「记录定位」配好条件后点「保存为模板」。</div>';
+      return;
+    }
+    list.innerHTML = data.templates.map(t => `
+      <div style="border:1px solid #eee;border-radius:6px;padding:10px 12px;margin-bottom:8px">
+        <div class="row" style="justify-content:space-between">
+          <div><b>${esc(t.name)}</b> <span class="chip">${esc(t.table)}</span>
+            <span class="muted">${esc(t.description || '')}</span></div>
+          <div class="row">
+            <button class="btn btn-secondary" data-use="${esc(t.name)}">载入</button>
+            <button class="btn btn-secondary" data-del="${esc(t.name)}">删除</button>
+          </div>
+        </div>
+        <div class="mono muted" style="margin-top:6px">filter: ${esc(t.filter || '(无)')}　top: ${esc(t.top || '-')}　fields: ${esc((t.fields || []).join(',') || '(默认)')}</div>
+      </div>`).join('');
+    list.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', () => useTemplate(b.dataset.use, data.templates)));
+    list.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+      if (!confirm(`删除模板 ${b.dataset.del}?`)) return;
+      try {
+        await api('/api/templates/' + encodeURIComponent(b.dataset.del), { method: 'DELETE' });
+        showMsg(`已删除模板 ${b.dataset.del}`);
+        loadTemplates();
+      } catch (e) {
+        showMsg(`删除模板失败: ${e.message}`, true);
+      }
+    }));
+  } catch (e) {
+    $('tplList').innerHTML = `<div class="empty">读取模板失败: ${esc(e.message)}</div>`;
+  }
+}
+
+function useTemplate(name, templates) {
+  const t = templates.find(x => x.name === name);
+  if (!t) return;
+  $('table').value = t.table || '';
+  $('recordId').value = '';
+  $('filter').value = t.filter || '';
+  $('fields').value = (t.fields || []).join(',');
+  $('top').value = t.top != null ? t.top : 10;
+  $('orderBy').value = t.orderBy || '';
+  const c = t.conditions || {};
+  $('statecode').value = c.statecode != null ? c.statecode : '';
+  $('statuscode').value = c.statuscode != null ? c.statuscode : '';
+  $('owner').value = c.ownerId || '';
+  $('errorType').value = c.errorType || '';
+  $('modifiedAfter').value = c.modifiedAfter || '';
+  $('modifiedBefore').value = c.modifiedBefore || '';
+  document.querySelector('.tab[data-tab="record"]').click();
+  showMsg(`已载入模板 ${name}`);
+}
+$('templateSelect').addEventListener('change', async (e) => {
+  if (!e.target.value) return;
+  try {
+    const data = await api('/api/templates');
+    useTemplate(e.target.value, data.templates);
+  } catch (err) {
+    showMsg(`载入模板失败: ${err.message}`, true);
+  }
+});
+$('refreshTplBtn').addEventListener('click', loadTemplates);
+
+$('saveTplBtn').addEventListener('click', async () => {
+  const spec = currentSpec();
+  if (!spec.table) { showMsg('请先填写表逻辑名', true); return; }
+  const name = prompt('模板名称（字母数字开头，可含 _ . -）');
+  if (!name) return;
+  const desc = prompt('模板说明（可留空）') || '';
+  try {
+    await api('/api/templates', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name, description: desc, table: spec.table, filter: spec.filter || null,
+        conditions: spec.conditions || null, fields: spec.fields, orderBy: spec.orderBy || null,
+        top: spec.top,
+      }),
+    });
+    showMsg(`模板 ${name} 已保存`);
+    loadTemplates();
+  } catch (e) {
+    showMsg(`保存失败: ${e.message}`, true);
+  }
+});
+
+// ---- MCP tools ----
+async function loadTools() {
+  $('toolsBody').innerHTML = '<div class="empty"><span class="spinner"></span>正在读取 MCP 工具目录…</div>';
+  try {
+    const data = await api('/api/tools?refresh=1');
+    const mapping = data.mapping || {};
+    let html = `<div class="row" style="margin-bottom:10px">
+      <span class="chip">listTables: ${esc(mapping.listTables || '未解析')}</span>
+      <span class="chip">describeTable: ${esc(mapping.describeTable || '未解析')}</span>
+      <span class="chip">queryRecords: ${esc(mapping.queryRecords || '未解析')}</span></div>`;
+    if (data.missing && data.missing.length) {
+      html += `<div class="notice warn">未解析的能力: ${esc(data.missing.join(', '))}。可在 config.json 的 mcp.toolMap 中显式指定工具名。</div>`;
+    }
+    if (!data.tools.length) {
+      html += '<div class="empty">服务端没有返回任何工具</div>';
+    } else {
+      html += '<table><thead><tr><th>工具</th><th>说明</th><th>参数</th></tr></thead><tbody>'
+        + data.tools.map(t => `<tr><td class="mono">${esc(t.name)}</td><td>${esc(t.description || '')}</td><td class="mono">${esc(t.args.join(', '))}</td></tr>`).join('')
+        + '</tbody></table>';
+    }
+    $('toolsBody').innerHTML = html;
+  } catch (e) {
+    $('toolsBody').innerHTML = `<div class="empty err">${esc(e.kind || 'ERROR')}: ${esc(e.message)}${e.hint ? `<br>${esc(e.hint)}` : ''}</div>`;
+  }
+}
+$('refreshToolsBtn').addEventListener('click', loadTools);
+
+// 与配置加载无关，先独立拉一次登录状态，保证授权条一定能显示出来
+refreshAuth();
+</script>
+</body>
+</html>

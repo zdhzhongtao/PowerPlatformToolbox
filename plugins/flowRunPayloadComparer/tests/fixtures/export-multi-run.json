@@ -1,0 +1,47 @@
+{
+  "flowId": "flow-close-period",
+  "matchedRuns": [
+    {
+      "runId": "0858400000000000101",
+      "status": "Succeeded",
+      "startTime": "2026-11-10T01:00:00Z",
+      "endTime": "2026-11-10T01:00:30Z",
+      "triggerName": "manual",
+      "matchSource": ["trigger"],
+      "triggerInputs": {
+        "TableName": "cr_period",
+        "TableId": "9f3b1c2d-0000-0000-0000-000000000001"
+      },
+      "link": "https://make.powerautomate.cn/environments/Default-uat-001/flows/flow-close-period/runs/0858400000000000101",
+      "actions": [
+        {
+          "name": "List_rows",
+          "type": "OpenApiConnection",
+          "status": "Succeeded",
+          "inputs": { "parameters": { "entityName": "cr_periods", "top": 100 } },
+          "outputs": { "statusCode": 200, "body": { "value": [] } }
+        }
+      ]
+    },
+    {
+      "runId": "0858400000000000102",
+      "status": "Failed",
+      "startTime": "2026-11-11T01:00:00Z",
+      "endTime": "2026-11-11T01:00:44Z",
+      "triggerName": "manual",
+      "matchSource": ["trigger"],
+      "triggerInputs": {
+        "TableName": "cr_period",
+        "TableId": "9f3b1c2d-0000-0000-0000-000000000002"
+      },
+      "hitActionDetails": [
+        {
+          "name": "Update_record",
+          "status": "Failed",
+          "inputs": { "parameters": { "recordId": "r1" } },
+          "outputs": { "statusCode": 400, "body": { "error": { "code": "BadRequest" } } }
+        }
+      ]
+    }
+  ]
+}

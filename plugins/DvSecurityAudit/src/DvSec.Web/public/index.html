@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dataverse 权限审计</title>
+<script src="/toolbox-embed.js"></script>
+<link rel="stylesheet" href="/toolbox-theme.css">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <h1>Dataverse 权限审计</h1>
+  <span class="tag" id="version-tag">dvsec-web</span>
+  <span class="tag" id="org-tag" hidden></span>
+  <span class="spacer"></span>
+  <label class="snap-pick">
+    快照
+    <select id="snapshot-select"><option value="">（还没有快照）</option></select>
+  </label>
+  <button id="btn-refresh" class="small" title="重新扫描 snap 目录">刷新</button>
+  <button id="btn-storage" class="small" title="查看并清理 snap 目录里的快照文件">管理快照</button>
+</div>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="connect">① 连接与抽取</button>
+  <button class="tab" data-tab="report">② 查报表</button>
+  <button class="tab" data-tab="raw">③ 原始数据 / SQL</button>
+</nav>
+
+<div class="guide" id="guide">
+  <span class="g-step active" data-g="1"><b>1</b>测试连接</span>
+  <span class="g-arrow">→</span>
+  <span class="g-step" data-g="2"><b>2</b>抽取快照</span>
+  <span class="g-arrow">→</span>
+  <span class="g-step" data-g="3"><b>3</b>看报表 / 导出 Excel</span>
+  <span class="g-next" id="guide-next"></span>
+</div>
+
+<!-- ============ ① 连接与抽取 ============ -->
+<section class="page active" id="page-connect">
+  <div class="split">
+    <div class="col-form">
+      <div class="card">
+        <div class="card-title">连接方式</div>
+
+        <div class="field">
+          <label for="auth-mode">认证方式</label>
+          <select id="auth-mode">
+            <option value="interactive">交互登录（推荐，会弹微软登录窗）</option>
+            <option value="connstring">连接字符串（已有现成的一整串）</option>
+            <option value="clientsecret">应用密钥 ClientSecret</option>
+            <option value="devicecode">设备码 DeviceCode</option>
+          </select>
+        </div>
+
+        <div class="field" id="field-conn" hidden>
+          <label for="conn">Connection String</label>
+          <textarea id="conn" rows="3" spellcheck="false"
+            placeholder="AuthType=ClientSecret;Url=https://yourorg.crm.dynamics.com;ClientId=...;ClientSecret=..."></textarea>
+          <div class="hint">整串原样交给 SDK，不做二次解释。选这一项时下面其它字段会被忽略。</div>
+        </div>
+
+        <div class="field">
+          <label for="url">组织地址</label>
+          <input type="text" id="url" placeholder="https://yourorg.crm.dynamics.com" spellcheck="false">
+        </div>
+
+        <div class="grid2">
+          <div class="field" id="field-user">
+            <label for="username">用户名 UPN（可留空）</label>
+            <input type="text" id="username" placeholder="name@contoso.com" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="cloud">云</label>
+            <select id="cloud">
+              <option value="auto">自动（按域名判断）</option>
+              <option value="china">中国版 21Vianet</option>
+              <option value="global">全球版</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid2" id="field-appid">
+          <div class="field">
+            <label for="client-id">Application ID</label>
+            <input type="text" id="client-id" placeholder="00000000-0000-0000-0000-000000000000" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="tenant">Tenant ID</label>
+            <input type="text" id="tenant" placeholder="00000000-0000-0000-0000-000000000000" spellcheck="false">
+          </div>
+        </div>
+
+        <div class="field" id="field-secret">
+          <label for="client-secret">Client Secret</label>
+          <input type="password" id="client-secret" placeholder="只在本机内存里用，不落盘" spellcheck="false">
+        </div>
+
+        <div class="field">
+          <label for="out-dir">快照输出目录</label>
+          <input type="text" id="out-dir" spellcheck="false">
+          <div class="hint">默认 exe 同级的 snap/ 目录；一次快照一个 .db 文件。</div>
+        </div>
+
+        <div class="field">
+          <label for="role-scope">角色权限范围</label>
+          <select id="role-scope">
+            <option value="assigned" selected>已分配角色（推荐）</option>
+            <option value="all">全部角色（含没人用的 BU 副本，很慢）</option>
+          </select>
+          <div class="hint">权限报表只关心“谁能干什么”，没人持有的角色不影响任何实际访问。</div>
+        </div>
+
+        <div class="actions">
+          <button id="btn-test" class="primary">① 测试连接</button>
+          <button id="btn-snapshot">② 开始抽取快照</button>
+          <button id="btn-demo" class="ghost" title="不连环境，生成一份本地合成数据">先看演示数据</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-log">
+      <div class="card log-card">
+        <div class="card-title">
+          结果与进度
+          <span class="spacer"></span>
+          <span class="muted small" id="job-state"></span>
+        </div>
+        <div id="log" class="log">
+          <div class="log-line muted">点「测试连接」确认账号能读到全组织数据；点「开始抽取快照」才会真正落库。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ② 查报表 ============ -->
+<section class="page" id="page-report">
+  <div class="toolbar">
+    <select id="report-select"></select>
+    <button id="btn-query" class="primary">查询</button>
+    <span class="sep"></span>
+    <button id="btn-export-one">导出当前结果 (Excel)</button>
+    <button id="btn-export-all">导出全部 8 张报表 (Excel)</button>
+    <span class="spacer"></span>
+    <input type="search" id="quick-filter" class="quick" placeholder="在当前结果里搜索…" disabled>
+  </div>
+
+  <div class="hintbar" id="report-hint"></div>
+
+  <div class="filters" id="filters">
+    <div class="field" data-f="user"><label>用户</label><input type="text" id="f-user" placeholder="姓名或邮箱"></div>
+    <div class="field" data-f="role"><label>角色</label><input type="text" id="f-role" placeholder="角色名片段"></div>
+    <div class="field" data-f="team"><label>团队</label><input type="text" id="f-team" placeholder="团队名片段"></div>
+    <div class="field" data-f="entity"><label>实体</label><input type="text" id="f-entity" placeholder="account 或 客户"></div>
+    <div class="field" data-f="businessUnit"><label>业务部门</label><input type="text" id="f-bu" placeholder="部门名片段"></div>
+
+    <div class="field" data-f="depth">
+      <label>最低深度</label>
+      <select id="f-depth">
+        <option value="0">不限</option>
+        <option value="1">个人及以上</option>
+        <option value="2">部门及以上</option>
+        <option value="4">上下级及以上</option>
+        <option value="8">仅组织（最高）</option>
+      </select>
+    </div>
+
+    <div class="field rights" data-f="rights">
+      <label>权限</label>
+      <div class="checks">
+        <label><input type="checkbox" value="1" checked> 读</label>
+        <label><input type="checkbox" value="2" checked> 写</label>
+        <label><input type="checkbox" value="32" checked> 创建</label>
+        <label><input type="checkbox" value="65536" checked> 删除</label>
+        <label><input type="checkbox" value="4" checked> 追加</label>
+        <label><input type="checkbox" value="16" checked> 追加到</label>
+        <label><input type="checkbox" value="524288" checked> 分派</label>
+        <label><input type="checkbox" value="262144" checked> 共享</label>
+      </div>
+    </div>
+
+    <div class="field" data-f="excludeDefaultTeam">
+      <label>默认团队</label>
+      <div class="checks"><label><input type="checkbox" id="f-exclude-default"> 排除默认团队</label></div>
+    </div>
+  </div>
+
+  <div class="groupbar" id="report-groupbar" hidden></div>
+
+  <div class="grid-wrap">
+    <div class="grid-scroll" id="report-grid"></div>
+  </div>
+
+  <div class="statusbar">
+    <span id="report-status">选一张报表，点「查询」。</span>
+    <span class="spacer"></span>
+    <span class="pager" id="report-pager"></span>
+  </div>
+</section>
+
+<!-- ============ ③ 原始数据 ============ -->
+<section class="page" id="page-raw">
+  <div class="toolbar">
+    <select id="table-select" class="wide"></select>
+    <button id="btn-load-table">加载</button>
+    <span class="sep"></span>
+    <input type="text" id="sql-input" class="sql" spellcheck="false"
+      placeholder="SELECT * FROM v_user_entity_priv WHERE read_depth = 8 LIMIT 500">
+    <button id="btn-run-sql">执行 SQL</button>
+    <button id="btn-export-raw">导出 (CSV)</button>
+    <span class="spacer"></span>
+    <input type="search" id="raw-quick" class="quick" placeholder="在当前结果里搜索…" disabled>
+  </div>
+
+  <div class="hintbar">
+    深度是数值：<b>1</b>=个人 <b>2</b>=部门 <b>4</b>=上下级 <b>8</b>=组织。做自定义透视推荐这三张视图：
+    <code>v_user_entity_priv</code>（人×表×深度）、<code>v_role_entity_priv</code>（角色×表×深度）、<code>v_team_entity_priv</code>（团队×表×深度）。
+  </div>
+
+  <div class="groupbar" id="raw-groupbar" hidden></div>
+
+  <div class="grid-wrap">
+    <div class="grid-scroll" id="raw-grid"></div>
+  </div>
+
+  <div class="statusbar">
+    <span id="raw-status">选一个表/视图，或直接写 SQL（只允许 SELECT / WITH）。</span>
+    <span class="spacer"></span>
+    <span class="pager" id="raw-pager"></span>
+  </div>
+</section>
+
+<div class="modal" id="storage-modal" hidden>
+  <div class="modal-mask" data-close="1"></div>
+  <div class="modal-box" role="dialog" aria-labelledby="storage-title">
+    <div class="modal-head">
+      <h2 id="storage-title">快照文件管理</h2>
+      <button class="modal-x" data-close="1" title="关闭">×</button>
+    </div>
+
+    <div class="modal-sum" id="storage-summary"></div>
+
+    <div class="modal-tools">
+      <label class="chk"><input type="checkbox" id="clean-incomplete" checked> 清理失败残留 <code>*.incomplete</code></label>
+      <label class="chk"><input type="checkbox" id="clean-orphan" checked> 清理孤立伴生文件 <code>-shm/-wal</code></label>
+      <label class="chk">只保留最近
+        <input type="number" id="clean-keep" min="0" step="1" placeholder="不限"> 份可用快照
+      </label>
+      <button id="btn-cleanup" class="small">一键清理</button>
+    </div>
+
+    <div class="storage-list" id="storage-list">
+      <div class="log-line muted">读取中…</div>
+    </div>
+
+    <div class="modal-foot">
+      <span class="hint">只处理 snap 目录内的快照文件，其它文件不会动。删掉的快照不进回收站。</span>
+      <button class="small" data-close="1">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="./app.js"></script>
+</body>
+</html>

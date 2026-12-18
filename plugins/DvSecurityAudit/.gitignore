@@ -1,0 +1,26 @@
+# 构建产物
+bin/
+obj/
+*.pdb
+
+# 运行日志与自检输出（可能含组织地址与账号信息）
+logs/
+*.log
+*selftest*.txt
+
+# 快照库与报表输出
+snap/
+out/
+*.db
+*.db-shm
+*.db-wal
+*.db.incomplete
+*.xlsx
+*.csv
+
+# 发布产物（单文件 exe，50MB+，不入库）
+dist/
+
+# 本地连接凭据（永不入库）
+*.conn
+.env

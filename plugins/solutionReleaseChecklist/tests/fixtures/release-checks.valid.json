@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "1.0",
+  "solution": {
+    "uniqueName": "ContosoClosing",
+    "displayName": "关账平台",
+    "version": "1.2.3.4"
+  },
+  "target": {
+    "environment": {
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "UAT",
+      "url": "https://orguat.crm.dynamics.com"
+    }
+  },
+  "checks": {
+    "config": { "enabled": true, "blocking": true },
+    "flows": { "enabled": true, "blocking": true },
+    "environmentVariables": { "enabled": true, "blocking": true },
+    "connectionReferences": { "enabled": true, "blocking": true },
+    "dependencies": { "enabled": true, "blocking": true },
+    "manual": { "enabled": true, "blocking": true }
+  },
+  "flows": [
+    {
+      "name": "PE_ClosePeriod",
+      "displayName": "关账主流程",
+      "mustExist": true,
+      "mustBeEnabled": true
+    },
+    {
+      "name": "PE_SendReminder",
+      "displayName": "提醒流程",
+      "mustExist": true,
+      "mustBeEnabled": true
+    }
+  ],
+  "environmentVariables": [
+    {
+      "schemaName": "cr_ApiBaseUrl",
+      "displayName": "API 地址",
+      "requireCurrentValue": true,
+      "sensitive": false
+    },
+    {
+      "schemaName": "cr_ApprovalGroup",
+      "displayName": "审批组",
+      "requireCurrentValue": false,
+      "sensitive": false
+    }
+  ],
+  "connectionReferences": [
+    {
+      "logicalName": "cr_sharedcommondataserviceforapps",
+      "displayName": "Dataverse 连接",
+      "requireBound": true
+    }
+  ],
+  "dependencies": {
+    "checkEnabled": true,
+    "blocking": true,
+    "requiredComponents": ["cr_period"]
+  },
+  "publishSteps": [
+    { "id": "export-managed", "title": "导出托管解决方案", "required": true }
+  ],
+  "testEvidence": [
+    {
+      "id": "uat-report",
+      "title": "UAT 回归测试报告",
+      "path": "./evidence/uat-report.md",
+      "required": true
+    }
+  ],
+  "backup": {
+    "required": true,
+    "notes": "目标环境已完成备份，备份位置记录在运维台账"
+  },
+  "rollback": {
+    "required": true,
+    "notes": "保留上一版本托管解决方案，可回退导入"
+  },
+  "postReleaseVerification": [
+    { "id": "post-check", "title": "抽查 3 笔关账数据", "required": true }
+  ],
+  "output": { "dir": "./out" },
+  "redaction": { "enabled": true, "keys": ["customSecret"] }
+}

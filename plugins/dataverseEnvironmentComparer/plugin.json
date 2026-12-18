@@ -1,0 +1,25 @@
+{
+  "id": "dataverse-env-comparer",
+  "name": "环境元数据对比器",
+  "category": "metadata",
+  "version": "1.0.0",
+  "runtime": "node-worker",
+  "order": 40,
+  "connection": {
+    "mode": "dual",
+    "targets": ["dataverse-online", "dataverse-op"],
+    "writeAccess": false
+  },
+  "entry": {
+    "command": "node",
+    "args": ["server.js"],
+    "healthPath": "/api/health",
+    "mountPath": "/plugins/dataverse-env-comparer",
+    "legacyPort": 3465
+  },
+  "ui": {
+    "accent": "#7c3aed",
+    "tagline": "从统一连接池选源/目标环境，对比表、字段、OptionSet 差异，输出 HTML / Markdown 报告",
+    "detail": "支持跨租户、跨云及 Online vs OP 本地版只读元数据对比"
+  }
+}

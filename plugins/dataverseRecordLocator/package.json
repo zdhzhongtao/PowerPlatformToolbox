@@ -1,0 +1,41 @@
+{
+  "name": "dataverse-record-locator",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Read-only Dataverse record locator over the Dataverse MCP endpoint: find a record by table + GUID, or by state / error type / owner / modified time.",
+  "main": "src/cli.js",
+  "scripts": {
+    "start": "node server.js",
+    "login": "node src/cli.js login",
+    "logout": "node src/cli.js logout",
+    "whoami": "node src/cli.js whoami",
+    "tools": "node src/cli.js tools",
+    "tables": "node src/cli.js tables",
+    "describe": "node src/cli.js describe",
+    "get": "node src/cli.js get",
+    "query": "node src/cli.js query",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "build": "node scripts/build.js",
+    "build:check": "node scripts/build.js --skip-pkg"
+  },
+  "dependencies": {
+    "@azure/msal-node": "^2.16.2",
+    "commander": "^12.1.0"
+  },
+  "devDependencies": {
+    "@yao-pkg/pkg": "^6.6.0"
+  },
+  "pkg": {
+    "assets": [
+      "public/**/*",
+      "config.example.json",
+      "package.json"
+    ],
+    "scripts": [
+      "src/**/*.js"
+    ]
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

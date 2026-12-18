@@ -1,0 +1,16 @@
+node_modules/
+.cache/
+result*.json
+*.log
+
+# config.json 有意入库：私有库中直接携带可用的真实配置，拉下来即可运行。
+# 该文件不含任何密钥（clientId 为微软公开客户端 ID），登录缓存见 .cache/。
+# config.example.json 保留为字段说明模板。
+
+# 本地查询模板库（可能含业务表名与字段）
+queries.json
+
+# 构建产物与运行日志
+dist/
+*.exe
+logs/

@@ -1,0 +1,28 @@
+# 工作区私有数据（AI 会话记忆等），不入库
+.workbuddy/
+
+# 依赖
+node_modules/
+
+# 打包产物
+*.zip
+*.crx
+*.pem
+
+# 系统
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# 统一工作台全局运行产物与缓存（全局登录缓存 / 集中日志 / 构建产物永不入库）
+runtime/
+logs/
+src/**/bin/
+src/**/obj/
+.toolbox-data/
+
+# 本地真实配置不入库（公共仓库禁止包含环境/租户/账号等配置与敏感信息）
+plugins/dataverseEnvironmentComparer/config.json
+plugins/dataverseRecordLocator/config.json
+plugins/getDataverseFlowTrigger/config.json
+plugins/getDataverseFlowTrigger/dist/config.json

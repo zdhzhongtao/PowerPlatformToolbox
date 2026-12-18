@@ -1,0 +1,15 @@
+{
+  "name": "0858400000000000401",
+  "properties": {
+    "status": "Succeeded",
+    "startTime": "2026-11-09T03:00:00Z",
+    "endTime": "2026-11-09T03:01:00Z",
+    "trigger": {
+      "name": "When_a_record_is_created",
+      "status": "Succeeded",
+      "inputs": { "host": { "connectionName": "shared_commondataserviceforapps" } },
+      "outputs": { "body": { "cr_periodid": "aaaa-bbbb" } }
+    },
+    "link": { "href": "https://make.powerautomate.cn/environments/Default-uat-001/flows/flow-close-period/runs/0858400000000000401" }
+  }
+}

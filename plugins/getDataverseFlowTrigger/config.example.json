@@ -1,0 +1,18 @@
+{
+  "tenantId": "<your-tenant-id-or-organizations>",
+  "clientId": "<public-client-app-id>",
+  "redirectPort": 3456,
+  "edgeProfileDirectory": "",
+  "environment": "<power-automate-environment-id>",
+  "flowId": "<flow-id>",
+  "cloud": {
+    "authority": "https://login.chinacloudapi.cn",
+    "resource": "https://service.powerautomate.cn",
+    "apiBase": "https://api.powerautomate.cn"
+  },
+  "defaults": {
+    "top": 5000,
+    "status": null,
+    "orderBy": "desc"
+  }
+}

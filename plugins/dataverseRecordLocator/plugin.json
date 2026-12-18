@@ -1,0 +1,25 @@
+{
+  "id": "dataverse-record-locator",
+  "name": "Dataverse 记录定位器",
+  "category": "data",
+  "version": "1.0.0",
+  "runtime": "node-worker",
+  "order": 30,
+  "connection": {
+    "mode": "single",
+    "targets": ["dataverse-online", "dataverse-op"],
+    "writeAccess": false
+  },
+  "entry": {
+    "command": "node",
+    "args": ["server.js"],
+    "healthPath": "/api/health",
+    "mountPath": "/plugins/dataverse-record-locator",
+    "legacyPort": 3463
+  },
+  "ui": {
+    "accent": "#0d9488",
+    "tagline": "表名 + GUID 精确定位、按状态/负责人/时间筛选记录、关键字段摘要与 D365 直达链接",
+    "detail": "接入统一认证网关，支持 Online + OP 本地版只读查询"
+  }
+}

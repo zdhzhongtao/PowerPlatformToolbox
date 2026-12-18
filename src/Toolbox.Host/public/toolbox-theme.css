@@ -1,0 +1,113 @@
+/* ==========================================================================
+ * Power Platform Toolbox — Unified Design System Tokens (Light + Dark)
+ * Shared by Host Shell and all embedded Plugins.
+ * ========================================================================== */
+
+:root {
+  color-scheme: light;
+  --tb-bg: #f4f6f9;
+  --tb-panel: #ffffff;
+  --tb-soft: #f8fafc;
+  --tb-soft-hover: #f1f5f9;
+  --tb-line: #e2e8f0;
+  --tb-line-soft: #eef2f6;
+  --tb-line-strong: #cbd5e1;
+  --tb-fg: #0f172a;
+  --tb-fg-2: #334155;
+  --tb-muted: #64748b;
+
+  --tb-primary: #2563eb;
+  --tb-primary-hover: #1d4ed8;
+  --tb-primary-soft: #eff6ff;
+  --tb-primary-border: #bfdbfe;
+
+  --tb-ok: #15803d;
+  --tb-ok-bg: #ecfdf5;
+  --tb-ok-border: #bbf7d0;
+
+  --tb-warn: #b45309;
+  --tb-warn-bg: #fffbeb;
+  --tb-warn-border: #fde68a;
+
+  --tb-bad: #dc2626;
+  --tb-bad-bg: #fef2f2;
+  --tb-bad-border: #fecaca;
+
+  --tb-purple: #6d28d9;
+  --tb-purple-bg: #f5f3ff;
+  --tb-purple-border: #ddd6fe;
+
+  --tb-teal: #0f766e;
+  --tb-teal-bg: #f0fdfa;
+  --tb-teal-border: #99f6e4;
+
+  --tb-code-bg: #f1f5f9;
+  --tb-table-head: #f8fafc;
+  --tb-row-hover: #f8fafc;
+  --tb-backdrop: rgba(15, 23, 42, .48);
+  --tb-shadow-sm: 0 1px 2px rgba(15, 23, 42, .04);
+  --tb-shadow: 0 4px 14px rgba(15, 23, 42, .07);
+  --tb-shadow-lg: 0 20px 50px rgba(15, 23, 42, .22);
+
+  --tb-radius-sm: 6px;
+  --tb-radius: 8px;
+  --tb-radius-lg: 10px;
+  --tb-font: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --tb-mono: ui-monospace, "Cascadia Code", Consolas, "Courier New", monospace;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --tb-bg: #0d1117;
+  --tb-panel: #151b23;
+  --tb-soft: #1c2430;
+  --tb-soft-hover: #242e3d;
+  --tb-line: #2a3444;
+  --tb-line-soft: #202835;
+  --tb-line-strong: #3b475c;
+  --tb-fg: #e6edf3;
+  --tb-fg-2: #c2cbd6;
+  --tb-muted: #8b97a8;
+
+  --tb-primary: #3b82f6;
+  --tb-primary-hover: #2563eb;
+  --tb-primary-soft: rgba(59, 130, 246, .16);
+  --tb-primary-border: rgba(59, 130, 246, .38);
+
+  --tb-ok: #4ade80;
+  --tb-ok-bg: rgba(34, 197, 94, .14);
+  --tb-ok-border: rgba(34, 197, 94, .34);
+
+  --tb-warn: #fbbf24;
+  --tb-warn-bg: rgba(245, 158, 11, .14);
+  --tb-warn-border: rgba(245, 158, 11, .34);
+
+  --tb-bad: #f87171;
+  --tb-bad-bg: rgba(239, 68, 68, .15);
+  --tb-bad-border: rgba(239, 68, 68, .35);
+
+  --tb-purple: #c4b5fd;
+  --tb-purple-bg: rgba(139, 92, 246, .16);
+  --tb-purple-border: rgba(139, 92, 246, .36);
+
+  --tb-teal: #2dd4bf;
+  --tb-teal-bg: rgba(20, 184, 166, .14);
+  --tb-teal-border: rgba(20, 184, 166, .34);
+
+  --tb-code-bg: #1e2633;
+  --tb-table-head: #19202b;
+  --tb-row-hover: #1c2533;
+  --tb-backdrop: rgba(2, 6, 14, .68);
+  --tb-shadow-sm: 0 1px 2px rgba(0, 0, 0, .25);
+  --tb-shadow: 0 4px 16px rgba(0, 0, 0, .35);
+  --tb-shadow-lg: 0 22px 54px rgba(0, 0, 0, .55);
+}
+
+/* Unified subtle scrollbars for Host & embedded plugins */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, .30);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, .50); }

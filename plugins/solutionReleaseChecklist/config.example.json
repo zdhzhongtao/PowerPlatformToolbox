@@ -1,0 +1,30 @@
+{
+  "$comment": "最小可运行的发布检查配置：只校验配置 + 一个 Flow + 两项人工确认。用来快速验证工具链路，或作为精简版清单的起点。",
+  "schemaVersion": "1.0",
+  "solution": {
+    "uniqueName": "ContosoClosing",
+    "displayName": "关账平台"
+  },
+  "target": {
+    "environment": {
+      "name": "UAT",
+      "url": "https://orguat.crm.dynamics.com"
+    }
+  },
+  "checks": {
+    "config": { "enabled": true, "blocking": true },
+    "flows": { "enabled": true, "blocking": true },
+    "environmentVariables": { "enabled": false, "blocking": false },
+    "connectionReferences": { "enabled": false, "blocking": false },
+    "dependencies": { "enabled": false, "blocking": false },
+    "manual": { "enabled": true, "blocking": true }
+  },
+  "flows": [
+    { "name": "PE_ClosePeriod", "displayName": "关账主流程", "mustExist": true, "mustBeEnabled": true }
+  ],
+  "publishSteps": [
+    { "id": "export-managed", "title": "导出托管解决方案", "required": true }
+  ],
+  "rollback": { "required": true, "notes": "保留上一版本托管解决方案" },
+  "output": { "dir": "./release-report" }
+}

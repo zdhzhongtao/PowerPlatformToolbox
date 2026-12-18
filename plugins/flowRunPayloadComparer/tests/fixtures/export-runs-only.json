@@ -1,0 +1,21 @@
+{
+  "flowId": "flow-close-period",
+  "totalRuns": 42,
+  "scanned": 42,
+  "matchedRuns": [
+    {
+      "runId": "0858400000000000201",
+      "status": "Succeeded",
+      "startTime": "2026-11-10T01:00:00Z",
+      "endTime": "2026-11-10T01:00:30Z",
+      "triggerName": "manual"
+    },
+    {
+      "runId": "0858400000000000202",
+      "status": "Failed",
+      "startTime": "2026-11-11T01:00:00Z",
+      "endTime": "2026-11-11T01:00:44Z",
+      "triggerName": "manual"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "runId": "0858400000000000999",
+  "status": "Succeeded",
+  "trigger": { "name": "manual", "inputs": { "a": 1

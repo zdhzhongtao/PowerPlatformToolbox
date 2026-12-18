@@ -1,0 +1,13 @@
+node_modules/
+*.log
+
+# 本地输出（报告、导出、临时文件）
+out/
+reports/
+result-*.json
+diff-*.html
+diff-*.json
+
+# 真实运行快照不要入库（可能含业务数据与凭据）
+snapshots/
+*.snapshot.json

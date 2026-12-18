@@ -1,0 +1,13 @@
+node_modules/
+*.log
+
+# 本地产出（报告、人工确认结果、日志）
+out/
+release-report/
+manual-results.json
+
+# 真实环境快照与环境配置不要入库
+snapshots/
+*.snapshot.json
+release-checks.json
+config.json

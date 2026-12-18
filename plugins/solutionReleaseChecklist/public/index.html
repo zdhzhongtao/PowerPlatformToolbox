@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>解决方案发布检查器</title>
+<script src="/toolbox-embed.js"></script>
+<link rel="stylesheet" href="/toolbox-theme.css">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <h1>解决方案发布检查器</h1>
+  <span class="tag" id="version-tag">release-check</span>
+  <span class="spacer"></span>
+  <button id="btn-export-html" disabled>导出 HTML</button>
+  <button id="btn-export-json" disabled>导出 JSON</button>
+</div>
+
+<div class="inputs">
+  <div class="input-card">
+    <div class="label">发布配置（--config）</div>
+    <div class="row">
+      <input type="text" id="config-path" placeholder="C:\Temp\release-checks.json">
+      <button id="btn-validate">校验配置</button>
+    </div>
+    <div class="hint" id="config-hint">填写本地配置文件路径，先校验再执行检查</div>
+  </div>
+
+  <div class="input-card">
+    <div class="label">环境证据快照（--snapshot，可选）</div>
+    <div class="row">
+      <input type="text" id="snapshot-path" placeholder="C:\Temp\target-environment.json">
+      <button id="btn-run">执行检查</button>
+    </div>
+    <div class="hint" id="snapshot-hint">留空则使用配置里的 target.snapshot；都没有则环境检查为 NOT_CHECKED</div>
+  </div>
+
+  <div class="actions-col">
+    <button id="btn-clear">清空结果</button>
+  </div>
+</div>
+
+<div class="options-bar">
+  <label><input type="checkbox" id="opt-live"> 尝试实时 MCP 检查（需要配置 mcp.bridgeUrl）</label>
+  <span id="data-source-hint"></span>
+</div>
+
+<div id="verdict-wrap"></div>
+<div class="stats" id="stats"></div>
+<div class="warn-list" id="warnings"></div>
+
+<div class="workspace workspace-main">
+  <aside class="panel">
+    <div class="panel-head"><span>配置与环境</span></div>
+    <div class="panel-body">
+      <div class="meta-list" id="meta"><div class="empty">尚未校验配置</div></div>
+      <details class="rules" id="rules-panel" hidden>
+        <summary>检查项启用 / 阻断</summary>
+        <div class="rules-body" id="rules-body"></div>
+      </details>
+    </div>
+  </aside>
+
+  <section class="panel">
+    <div class="panel-head">
+      <span>检查结果</span>
+      <span style="flex:1"></span>
+      <span id="result-count"></span>
+    </div>
+    <div class="filters">
+      <select id="f-category">
+        <option value="">全部类别</option>
+        <option value="config">本地配置</option>
+        <option value="flows">Flow 状态</option>
+        <option value="environmentVariables">环境变量</option>
+        <option value="connectionReferences">连接引用</option>
+        <option value="dependencies">解决方案依赖</option>
+        <option value="manual">人工事项</option>
+      </select>
+      <select id="f-status">
+        <option value="">全部状态</option>
+        <option>PASS</option><option>WARN</option><option>FAIL</option><option>MANUAL</option><option>NOT_CHECKED</option>
+      </select>
+      <select id="f-blocking">
+        <option value="">全部</option>
+        <option value="1">仅阻断</option>
+        <option value="0">仅非阻断</option>
+      </select>
+      <input type="search" id="f-search" placeholder="搜索标题 / 证据 / 错误码">
+    </div>
+    <div class="panel-body" id="results"><div class="empty">执行检查后显示结果</div></div>
+  </section>
+</div>
+
+<div class="workspace workspace-manual" style="grid-template-columns:1fr; margin-top:0">
+  <section class="panel">
+    <div class="panel-head">
+      <span>人工确认</span>
+      <span style="flex:1"></span>
+      <span id="manual-hint">结论保存在独立结果文件，不修改发布配置</span>
+    </div>
+    <div class="panel-body" id="manual"><div class="empty">校验配置后列出现有的人工事项</div></div>
+  </section>
+</div>
+
+<div id="toast"></div>
+<script src="./app.js"></script>
+</body>
+</html>

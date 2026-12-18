@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow 运行内容对比器</title>
+<script src="/toolbox-embed.js"></script>
+<link rel="stylesheet" href="/toolbox-theme.css">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <h1>Flow 运行内容对比器</h1>
+  <span class="tag" id="version-tag">flow-diff</span>
+  <span class="spacer"></span>
+  <button id="btn-export-html" disabled>导出 HTML</button>
+  <button id="btn-export-json" disabled>导出 JSON</button>
+</div>
+
+<div class="inputs">
+  <div class="input-card">
+    <div class="label">基准运行（base）<span id="base-runid-wrap" hidden><button class="ghost" id="btn-copy-base">复制 Run ID</button></span></div>
+    <div class="row">
+      <input type="text" id="base-path" placeholder="本地 JSON 路径，例如 C:\Temp\成功 运行.json">
+      <button id="base-browse">选择文件</button>
+      <input type="file" id="base-file" accept=".json,application/json" hidden>
+    </div>
+    <div class="row row-sub">
+      <input type="text" id="base-run-id" placeholder="可选 Run ID（多运行导出文件时填写）">
+    </div>
+    <div class="meta" id="base-meta"><span>未加载</span></div>
+  </div>
+
+  <div class="input-card">
+    <div class="label">目标运行（target）<span id="target-runid-wrap" hidden><button class="ghost" id="btn-copy-target">复制 Run ID</button></span></div>
+    <div class="row">
+      <input type="text" id="target-path" placeholder="本地 JSON 路径，例如 C:\Temp\失败 运行.json">
+      <button id="target-browse">选择文件</button>
+      <input type="file" id="target-file" accept=".json,application/json" hidden>
+    </div>
+    <div class="row row-sub">
+      <input type="text" id="target-run-id" placeholder="可选 Run ID（多运行导出文件时填写）">
+    </div>
+    <div class="meta" id="target-meta"><span>未加载</span></div>
+  </div>
+
+  <div class="actions-col">
+    <button class="primary" id="btn-compare">开始对比</button>
+    <button id="btn-reset">清空</button>
+  </div>
+</div>
+
+<div class="options-bar">
+  <label><input type="checkbox" id="opt-ignore" checked> 应用忽略规则</label>
+  <label><input type="checkbox" id="opt-redact" checked> 敏感内容脱敏</label>
+  <label>Action 过滤 <input type="text" id="opt-action" placeholder="留空=全部，可用逗号分隔"></label>
+  <label>追加忽略 <input type="text" id="opt-extra-ignore" placeholder="路径模式，逗号分隔，如 **.timestamp"></label>
+  <span id="ignore-summary"></span>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="warn-list" id="warnings"></div>
+
+<div class="workspace">
+  <aside class="panel">
+    <div class="panel-head">
+      <span>Trigger / Action</span>
+      <span class="spacer" style="flex:1"></span>
+      <span id="scope-count"></span>
+    </div>
+    <div class="chips" id="status-chips">
+      <span class="chip on" data-status="ADDED"><span class="dot dot-ADDED"></span>新增</span>
+      <span class="chip on" data-status="REMOVED"><span class="dot dot-REMOVED"></span>缺失</span>
+      <span class="chip on" data-status="CHANGED"><span class="dot dot-CHANGED"></span>变化</span>
+      <span class="chip on" data-status="IGNORED"><span class="dot dot-IGNORED"></span>忽略</span>
+    </div>
+    <div class="search"><input type="text" id="path-filter" placeholder="按字段路径过滤，例如 body.value"></div>
+    <div class="panel-body" id="tree"><div class="empty">加载两份快照后显示差异树</div></div>
+    <details class="rules" id="rules-panel" hidden>
+      <summary>忽略规则明细</summary>
+      <table><thead><tr><th>规则</th><th>模式</th><th>命中</th></tr></thead><tbody id="rules-body"></tbody></table>
+    </details>
+  </aside>
+
+  <section class="panel">
+    <div class="panel-head">
+      <span id="detail-title">差异明细</span>
+      <span style="flex:1"></span>
+      <span id="detail-count"></span>
+    </div>
+    <div class="panel-body" id="detail"><div class="empty">还没有对比结果</div></div>
+  </section>
+</div>
+
+<div id="toast"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+{
+  "auth": {
+    "clientId": "<application-client-id>",
+    "tenantId": "<tenant-id>",
+    "authority": "https://login.microsoftonline.com",
+    "redirectPort": 3466,
+    "loginHint": ""
+  },
+  "environments": {
+    "source": {
+      "name": "DEV",
+      "environmentUrl": "https://orgXXXXXXX.crm.dynamics.com",
+      "tenantId": "<tenant-id>"
+    },
+    "target": {
+      "name": "UAT",
+      "environmentUrl": "https://orgYYYYYYY.crm.dynamics.com",
+      "tenantId": "<tenant-id>"
+    }
+  },
+  "compare": {
+    "tables": {
+      "include": [],
+      "exclude": [],
+      "maxTables": 300,
+      "_comment_ignoreSystemPrefixes": "按逻辑名前缀跳过的平台表；设为 [] 表示不过滤（跳过的表会在报告里单列，不会被当成一致）",
+      "ignoreSystemPrefixes": [
+        "adx_",
+        "mspp_",
+        "msfp_",
+        "msdynmkt_",
+        "msdyn_"
+      ]
+    },
+    "tableProps": [
+      "schemaName",
+      "displayName",
+      "isCustom"
+    ],
+    "attributeWhitelist": [
+      "attributeType",
+      "requiredLevel",
+      "maxLength",
+      "precision",
+      "minValue",
+      "maxValue",
+      "format",
+      "isCustomAttribute",
+      "targets",
+      "options",
+      "isPrimaryId",
+      "isPrimaryName",
+      "isValidForCreate",
+      "isValidForUpdate"
+    ],
+    "ignoreAttributes": [
+      "createdon",
+      "modifiedon",
+      "createdby",
+      "modifiedby",
+      "overwritetime",
+      "ownerid",
+      "owninguser",
+      "owningteam",
+      "owningbusinessunit",
+      "statecode",
+      "statuscode",
+      "versionnumber",
+      "importsequencenumber",
+      "timezoneruleversionnumber",
+      "utcconversiontimezonecode",
+      "solutionid",
+      "supportingsolutionid",
+      "componentstate",
+      "iscustomizable"
+    ],
+    "maxAttributesPerTable": 500,
+    "optionsCompare": true,
+    "_comment_optionsCompareDepth": "basic = 只比值与显示名；full = 同时比描述/颜色/状态",
+    "optionsCompareDepth": "basic",
+    "_comment_concurrency": "并发读取的表数，1-16",
+    "concurrency": 4,
+    "_comment_cacheTtlMs": "元数据内存缓存时长（毫秒），0 = 关闭",
+    "cacheTtlMs": 300000,
+    "timeoutMs": 60000
+  },
+  "mcp": {
+    "toolMap": {}
+  },
+  "server": {
+    "port": 3465
+  }
+}

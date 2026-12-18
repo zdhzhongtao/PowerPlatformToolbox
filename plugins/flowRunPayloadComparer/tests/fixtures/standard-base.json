@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.0",
+  "environmentId": "Default-uat-001",
+  "flowId": "flow-close-period",
+  "flowName": "PE_ClosePeriod",
+  "runId": "0858400000000000001",
+  "status": "Succeeded",
+  "startTime": "2026-11-12T01:00:00Z",
+  "endTime": "2026-11-12T01:02:14Z",
+  "trigger": {
+    "name": "manual",
+    "type": "Request",
+    "status": "Succeeded",
+    "inputs": {
+      "headers": {
+        "Content-Type": "application/json",
+        "X-Correlation-Id": "corr-baseline-1111"
+      },
+      "body": {
+        "period": "2026-10",
+        "company": "CN01",
+        "force": false,
+        "note": ""
+      }
+    },
+    "outputs": {
+      "statusCode": 200,
+      "body": {
+        "requestId": "req-baseline-aaa",
+        "accepted": true
+      }
+    }
+  },
+  "actions": [
+    {
+      "name": "List_rows",
+      "type": "OpenApiConnection",
+      "status": "Succeeded",
+      "inputs": {
+        "host": { "connectionName": "shared_commondataserviceforapps" },
+        "parameters": {
+          "entityName": "cr_periods",
+          "$filter": "cr_period eq '2026-10'",
+          "top": 100
+        }
+      },
+      "outputs": {
+        "statusCode": 200,
+        "body": {
+          "value": [
+            { "id": "r1", "state": "Open" },
+            { "id": "r2", "state": "Closed" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Update_record",
+      "type": "OpenApiConnection",
+      "status": "Succeeded",
+      "inputs": {
+        "host": { "connectionName": "shared_commondataserviceforapps" },
+        "parameters": {
+          "entityName": "cr_periods",
+          "recordId": "r1",
+          "item/state": "Closed"
+        }
+      },
+      "outputs": {
+        "statusCode": 204,
+        "body": null,
+        "headers": {
+          "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.c2VjcmV0.c2lnbmF0dXJl",
+          "X-Correlation-Id": "corr-baseline-1111"
+        }
+      }
+    },
+    {
+      "name": "Send_email",
+      "type": "OpenApiConnection",
+      "status": "Succeeded",
+      "inputs": {
+        "parameters": {
+          "to": "ops@example.com",
+          "subject": "关账完成 2026-10",
+          "body": "period 2026-10 closed"
+        }
+      },
+      "outputs": { "statusCode": 202 }
+    },
+    {
+      "name": "Legacy_cleanup",
+      "type": "Workflow",
+      "status": "Succeeded",
+      "inputs": { "enabled": true, "scope": "temp" },
+      "outputs": { "result": "done" }
+    }
+  ]
+}

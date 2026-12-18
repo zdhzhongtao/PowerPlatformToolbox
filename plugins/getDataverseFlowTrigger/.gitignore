@@ -1,0 +1,21 @@
+node_modules/
+.cache/
+result*.json
+*.log
+
+# config.json 有意入库：本项目在私有库中直接携带可用的真实配置，
+# 拉下来即可运行；换环境只需改值。config.example.json 保留为字段说明模板。
+# 登录缓存必须入库隔离（含 refresh token），见下方 .cache/。
+# 注意：本文件不含任何密钥，clientId 为微软公开客户端 ID。
+
+# 构建产物：exe 与 dist 下的登录缓存
+# dist/config.json 由源码 config.json 生成并随源码一起提交，保持一致
+dist/*.exe
+dist/.cache/
+
+# 生成的失败摘要报告
+failure-report-*.html
+failure-report-*.md
+
+# JSONL 运行日志
+logs/

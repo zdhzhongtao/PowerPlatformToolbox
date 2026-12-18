@@ -1,0 +1,16 @@
+node_modules/
+.cache/
+
+# config.json 有意入库：私有库中直接携带可用的真实配置，拉下来即可运行。
+# 该文件不含任何密钥（clientId 为微软公开客户端 ID），登录缓存见 .cache/。
+# config.example.json 保留为字段说明模板。
+compare-report.html
+compare-report.md
+compare-report.json
+dist/
+*.exe
+npm-debug.log*
+
+# 导出的 CSV 与 JSONL 运行日志
+compare-report.csv
+logs/

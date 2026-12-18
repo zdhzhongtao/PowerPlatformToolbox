@@ -1,0 +1,25 @@
+{
+  "id": "solution-release-checklist",
+  "name": "发布检查清单",
+  "category": "release",
+  "version": "1.0.0",
+  "runtime": "node-worker",
+  "order": 50,
+  "connection": {
+    "mode": "single",
+    "targets": ["dataverse-online", "dataverse-op"],
+    "writeAccess": false
+  },
+  "entry": {
+    "command": "node",
+    "args": ["src/cli.js", "serve", "--port", "{port}"],
+    "healthPath": "/",
+    "mountPath": "/plugins/solution-release-checklist",
+    "legacyPort": 3473
+  },
+  "ui": {
+    "accent": "#be123c",
+    "tagline": "按发布配置 + 实时环境（Online / OP）或离线快照逐项核验 Flow、环境变量、连接引用与依赖",
+    "detail": "全程只读，输出 PASS / FAIL / PENDING 可解释检查报告"
+  }
+}

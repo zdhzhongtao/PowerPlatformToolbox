@@ -1,0 +1,25 @@
+{
+  "id": "flow-run-payload-comparer",
+  "name": "Flow 运行载荷对比器",
+  "category": "automation",
+  "version": "1.0.0",
+  "runtime": "node-worker",
+  "order": 70,
+  "connection": {
+    "mode": "none",
+    "targets": [],
+    "writeAccess": false
+  },
+  "entry": {
+    "command": "node",
+    "args": ["src/cli.js", "serve", "--port", "{port}"],
+    "healthPath": "/",
+    "mountPath": "/plugins/flow-run-payload-comparer",
+    "legacyPort": 3471
+  },
+  "ui": {
+    "accent": "#0891b2",
+    "tagline": "离线对比两次 Flow Run 的 Trigger / Action JSON 载荷，支持忽略噪声规则、脱敏与 HTML 报告",
+    "detail": "纯离线工具，无需连接环境即可随时打开"
+  }
+}

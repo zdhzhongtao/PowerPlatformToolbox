@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "templates": [
+    {
+      "name": "closing-task-errors",
+      "description": "关账任务执行异常（按错误类型 + 更新时间）",
+      "table": "<your-log-table>",
+      "filter": null,
+      "conditions": {
+        "errorType": "Integration",
+        "modifiedAfter": "2026-11-01"
+      },
+      "fields": ["<code-field>", "<status-field>", "<owner-field>", "modifiedon"],
+      "orderBy": "modifiedon desc",
+      "top": 20
+    },
+    {
+      "name": "integration-unprocessed",
+      "description": "集成记录未处理（状态 + 负责人为空）",
+      "table": "<your-integration-table>",
+      "filter": null,
+      "conditions": {
+        "statecode": 0
+      },
+      "fields": ["<code-field>", "<status-field>", "createdon", "modifiedon"],
+      "orderBy": "createdon desc",
+      "top": 20
+    }
+  ]
+}

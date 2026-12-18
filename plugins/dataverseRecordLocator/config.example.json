@@ -1,0 +1,35 @@
+{
+  "dataverse": {
+    "environmentUrl": "https://<your-org>.crm.dynamics.com",
+    "mcpEndpoint": ""
+  },
+  "auth": {
+    "tenantId": "<tenant-id-of-the-dataverse-org>",
+    "clientId": "<public-client-app-id>",
+    "authority": "https://login.microsoftonline.com",
+    "scopes": [],
+    "redirectPort": 3462,
+    "loginHint": "",
+    "edgeProfileDirectory": ""
+  },
+  "mcp": {
+    "toolMap": {
+      "listTables": "",
+      "describeTable": "",
+      "queryRecords": ""
+    }
+  },
+  "query": {
+    "defaultTable": "",
+    "defaultFields": [],
+    "maxTop": 50,
+    "maxFields": 30,
+    "timeoutMs": 60000
+  },
+  "templates": {
+    "file": "queries.json"
+  },
+  "server": {
+    "port": 3463
+  }
+}

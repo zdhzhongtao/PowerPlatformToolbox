@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-11-12T09:00:00Z",
+  "items": {
+    "export-managed": {
+      "confirmed": true,
+      "confirmedBy": "zdh",
+      "confirmedAt": "2026-11-12T09:00:00Z",
+      "note": "托管解决方案已导出并通过 Solution Checker"
+    },
+    "backup": {
+      "confirmed": true,
+      "confirmedBy": "zdh",
+      "confirmedAt": "2026-11-12T09:01:00Z",
+      "note": "备份任务编号 BK-20261112-01"
+    },
+    "rollback": {
+      "confirmed": true,
+      "confirmedBy": "zdh",
+      "confirmedAt": "2026-11-12T09:02:00Z",
+      "note": "上一版本保留在 Release 库"
+    },
+    "post-check": {
+      "confirmed": true,
+      "confirmedBy": "zdh",
+      "confirmedAt": "2026-11-12T09:03:00Z",
+      "note": "发布后抽查计划已确认"
+    }
+  }
+}

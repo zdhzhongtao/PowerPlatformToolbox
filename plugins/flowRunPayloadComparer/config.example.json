@@ -1,0 +1,27 @@
+{
+  "$comment": "复制为 config.json 后按需修改；不要提交含真实环境信息的配置。所有字段都可省略。",
+  "compare": {
+    "useIgnoreRules": true,
+    "useDefaultIgnoreRules": true,
+    "redact": true,
+    "maxNodes": 100000,
+    "ignoreRules": [
+      {
+        "id": "example-generated-timestamp",
+        "pattern": "trigger.outputs.body.generatedAt",
+        "enabled": false,
+        "note": "示例：默认关闭。只有确认该字段确实是运行时间噪声时才启用，避免误伤业务时间字段。"
+      },
+      {
+        "id": "example-run-scoped-token",
+        "pattern": "**.headers.X-Run-Token",
+        "enabled": false,
+        "note": "示例：默认关闭。内置默认规则只覆盖 correlationId / clientTrackingId / X-Correlation-Id。"
+      }
+    ]
+  },
+  "server": {
+    "port": 3471,
+    "host": "127.0.0.1"
+  }
+}
