@@ -1,0 +1,25 @@
+{
+  "id": "plugin-trace-log-aggregator",
+  "name": "Plugin Trace Log 聚合器",
+  "category": "data",
+  "version": "1.0.0",
+  "runtime": "node-worker",
+  "order": 90,
+  "connection": {
+    "mode": "single",
+    "targets": ["dataverse-online", "dataverse-op"],
+    "writeAccess": false
+  },
+  "entry": {
+    "command": "node",
+    "args": ["server.js"],
+    "healthPath": "/api/health",
+    "mountPath": "/plugins/plugin-trace-log-aggregator",
+    "legacyPort": 3475
+  },
+  "ui": {
+    "accent": "#7c3aed",
+    "tagline": "插件跟踪日志异常聚类、耗时 Top N、CorrelationId 时间线与 Markdown/HTML 报告导出（只读）",
+    "detail": "接入统一认证网关，支持 Online + OP 本地版只读查询；无连接时可离线导入 JSON/CSV"
+  }
+}

@@ -26,3 +26,7 @@ plugins/dataverseEnvironmentComparer/config.json
 plugins/dataverseRecordLocator/config.json
 plugins/getDataverseFlowTrigger/config.json
 plugins/getDataverseFlowTrigger/dist/config.json
+plugins/pluginTraceLogAggregator/config.json
+plugins/pluginTraceLogAggregator/queries.json
+plugins/pluginTraceLogAggregator/cache/
+plugins/pluginTraceLogAggregator/out/

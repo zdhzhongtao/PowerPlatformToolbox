@@ -1,0 +1,17 @@
+{
+  "name": "plugin-trace-log-aggregator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-only Dataverse Plugin Trace Log aggregator: exception clustering, duration percentiles, CorrelationId timeline, offline JSON/CSV import, and Markdown/HTML/JSON reports. Zero third-party dependencies.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "query": "node src/cli.js query",
+    "report": "node src/cli.js report",
+    "serve": "node src/cli.js serve",
+    "test": "node --test \"tests/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

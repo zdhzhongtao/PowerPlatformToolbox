@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plugin Trace Log 聚合器</title>
+<script src="/toolbox-embed.js"></script>
+<link rel="stylesheet" href="/toolbox-theme.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="standalone-head">
+  <h1>Plugin Trace Log 聚合器</h1>
+  <div class="subtitle">把 Dataverse 插件跟踪日志从逐条翻页变成按异常聚类、按耗时排序的可读诊断视图（只读，全程仅 GET）</div>
+  <div class="notice">只读工具：不会创建、更新、删除或清空任何 Plugin Trace Log，也不提供清空入口。异常堆栈原文照常展示，报告默认对常见密钥形态做掩码。</div>
+</div>
+
+<div id="connBar" class="conn-bar idle">
+  <span id="connText">正在检查工作台连接状态…</span>
+  <div class="row">
+    <button id="offlineJumpBtn" class="btn btn-secondary btn-sm">离线导入（JSON/CSV）</button>
+    <button id="refreshConnBtn" class="btn btn-secondary btn-sm">刷新连接状态</button>
+  </div>
+</div>
+
+<div class="tabs" id="mainTabs">
+  <button class="tab active" data-tab="query">查询工作台</button>
+  <button class="tab" data-tab="offline">离线导入</button>
+  <button class="tab" data-tab="templates">筛选模板 <span id="tplTabBadge" class="tab-badge hidden"></span></button>
+</div>
+
+<!-- 查询工作台 -->
+<section id="tab-query" class="tab-panel">
+  <div class="card">
+    <div class="form-grid">
+      <div>
+        <label for="rangePreset">时间范围</label>
+        <select id="rangePreset">
+          <option value="1">最近 1 小时</option>
+          <option value="6">最近 6 小时</option>
+          <option value="24" selected>最近 24 小时</option>
+          <option value="72">最近 3 天</option>
+          <option value="168">最近 7 天</option>
+          <option value="custom">自定义（UTC）</option>
+        </select>
+      </div>
+      <div>
+        <label for="entity">实体（primaryentity，可选）</label>
+        <input id="entity" placeholder="如 account">
+      </div>
+      <div>
+        <label for="message">消息（messagename，可选）</label>
+        <input id="message" placeholder="如 Create / Update">
+      </div>
+      <div>
+        <label for="typenameContains">插件类型名包含（可选）</label>
+        <input id="typenameContains" placeholder="如 Contoso.Plugins">
+      </div>
+      <div>
+        <label for="correlationId">CorrelationId（GUID，可选）</label>
+        <input id="correlationId" placeholder="00000000-0000-0000-0000-000000000000">
+      </div>
+      <div>
+        <label for="minDuration">最小耗时（ms，可选）</label>
+        <input id="minDuration" type="number" min="0" placeholder="如 1000">
+      </div>
+      <div>
+        <label for="depth">深度（depth，可选）</label>
+        <input id="depth" type="number" min="0" placeholder="如 1">
+      </div>
+      <div>
+        <label for="maxRecords">最大记录数</label>
+        <input id="maxRecords" type="number" min="1" max="100000" value="5000">
+      </div>
+      <div class="custom-range hidden">
+        <label for="from">开始时间（ISO 8601 UTC）</label>
+        <input id="from" placeholder="2026-01-01T00:00:00Z">
+      </div>
+      <div class="custom-range hidden">
+        <label for="to">结束时间（ISO 8601 UTC）</label>
+        <input id="to" placeholder="2026-01-02T00:00:00Z">
+      </div>
+    </div>
+    <div class="row toolbar-row" style="margin-top:14px">
+      <label class="inline-check"><input id="errorsOnly" type="checkbox"> 仅看异常</label>
+      <button class="btn" id="queryBtn">查询</button>
+      <button class="btn btn-danger hidden" id="cancelQueryBtn">取消</button>
+      <button class="btn btn-secondary" id="resetBtn">重置</button>
+      <button class="btn btn-secondary" id="saveTplBtn">保存为模板</button>
+      <span id="queryMsg"></span>
+    </div>
+    <div class="hint">在线查询通过工作台统一认证网关只读访问 plugintracelogs：使用 <code>Prefer: odata.maxpagesize=500</code> 分页并跟随 <code>@odata.nextLink</code>，不使用 <code>$top</code> 分页。未连接环境时请使用「离线导入」。</div>
+  </div>
+</section>
+
+<!-- 离线导入 -->
+<section id="tab-offline" class="tab-panel hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <label>离线导入 trace JSON / CSV</label>
+        <div class="hint">支持 <code>{ "value": [...] }</code>、数组形式 JSON、本插件结果快照 JSON，以及首行为表头的 CSV。无需连接环境即可完成聚类、耗时榜、时间线与报告导出。</div>
+      </div>
+      <div class="row">
+        <input id="offlineFile" type="file" accept=".json,.csv,application/json,text/csv" class="file-input">
+        <button class="btn" id="offlineBtn">解析并聚合</button>
+      </div>
+    </div>
+    <div id="dropZone" class="drop-zone" style="margin-top:12px">
+      <div id="dropZoneText">点击选择文件，或把 JSON / CSV 文件拖到这里</div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="inline-check"><input id="offlineApplyFilters" type="checkbox"> 应用查询工作台的筛选条件（实体/消息/类型/仅异常/耗时/深度）</label>
+      <label class="inline-check hidden" id="offlineApplyTimeWrap"><input id="offlineApplyTime" type="checkbox"> 同时按时间范围过滤</label>
+      <span id="offlineMsg"></span>
+    </div>
+  </div>
+</section>
+
+<!-- 筛选模板 -->
+<section id="tab-templates" class="tab-panel hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <label>已保存的筛选模板（本地 queries.json，不入库）</label>
+        <div class="hint" id="tplFile"></div>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="refreshTplBtn">刷新</button>
+    </div>
+    <div style="margin-top:12px" id="tplList"><div class="empty">加载中…</div></div>
+  </div>
+</section>
+
+<!-- 结果区 -->
+<section id="resultArea" class="hidden">
+  <div class="card">
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="row result-meta-bar" style="justify-content:space-between;margin-top:12px">
+      <div id="summaryLine" class="summary"></div>
+      <div class="row">
+        <label class="inline-check"><input id="redactToggle" type="checkbox" checked> 密钥掩码</label>
+        <button class="btn btn-secondary btn-sm" id="exportMdBtn">导出 Markdown</button>
+        <button class="btn btn-secondary btn-sm" id="exportHtmlBtn">导出自包含 HTML</button>
+        <button class="btn btn-secondary btn-sm" id="exportJsonBtn">导出 JSON</button>
+        <button class="btn btn-secondary btn-sm" id="exportSnapshotBtn">导出结果快照 JSON</button>
+      </div>
+    </div>
+    <div id="truncNotice" class="notice warn hidden" style="margin-top:10px"></div>
+    <div id="zeroNotice" class="notice warn hidden" style="margin-top:10px">
+      查询到 0 条记录：请确认环境设置中已开启「启用插件跟踪日志（Plugin Trace Log）」，并检查时间范围与筛选条件是否过窄。
+    </div>
+  </div>
+
+  <div class="tabs" id="resultTabs">
+    <button class="tab active" data-rtab="clusters">异常聚类 <span id="badge-clusters" class="tab-badge">0</span></button>
+    <button class="tab" data-rtab="durations">慢执行榜 <span id="badge-durations" class="tab-badge">0</span></button>
+    <button class="tab" data-rtab="records">记录列表 <span id="badge-records" class="tab-badge">0</span></button>
+    <button class="tab" data-rtab="timeline">CorrelationId 时间线 <span id="badge-timeline" class="tab-badge hidden">0</span></button>
+    <button class="tab" data-rtab="detail">详情</button>
+  </div>
+
+  <div id="rtab-clusters" class="rtab-panel">
+    <div class="card">
+      <div class="row filter-bar" style="justify-content:space-between;margin-bottom:10px">
+        <div class="row">
+          <input id="clusterSearch" class="search-input" placeholder="过滤异常类型 / 栈帧 / 实体 / 消息…">
+          <label class="inline-check">排序
+            <select id="clusterSort">
+              <option value="count">按次数</option>
+              <option value="recent">按最近出现</option>
+            </select>
+          </label>
+          <label class="inline-check">每页
+            <select id="clusterPageSize">
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary btn-sm" id="clusterPrevBtn">上一页</button>
+          <span id="clusterPageInfo" class="muted"></span>
+          <button class="btn btn-secondary btn-sm" id="clusterNextBtn">下一页</button>
+        </div>
+      </div>
+      <div class="scroll table-wrap"><table>
+        <thead><tr>
+          <th class="num">#</th>
+          <th class="num">次数</th>
+          <th>异常类型</th>
+          <th>首个业务栈帧</th>
+          <th>首次出现</th>
+          <th>最近出现</th>
+          <th>涉及实体</th>
+          <th>涉及消息</th>
+          <th>操作</th>
+        </tr></thead>
+        <tbody id="clusterBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div id="rtab-durations" class="rtab-panel hidden">
+    <div class="card">
+      <div class="row filter-bar" style="justify-content:space-between;margin-bottom:10px">
+        <div class="row">
+          <input id="durationSearch" class="search-input" placeholder="过滤插件类型 / 消息…">
+          <label class="inline-check">排序指标
+            <select id="durationMetric">
+              <option value="p95" selected>P95 耗时</option>
+              <option value="avg">平均耗时</option>
+              <option value="max">最大耗时</option>
+              <option value="total">总耗时</option>
+              <option value="count">执行次数</option>
+            </select>
+          </label>
+          <label class="inline-check">方向
+            <select id="durationOrder">
+              <option value="desc">降序（从高到低）</option>
+              <option value="asc">升序（从低到高）</option>
+            </select>
+          </label>
+          <label class="inline-check">Top N
+            <select id="durationTop">
+              <option value="0" selected>全部</option>
+              <option value="10">Top 10</option>
+              <option value="20">Top 20</option>
+              <option value="50">Top 50</option>
+            </select>
+          </label>
+        </div>
+        <span class="muted">耗时字段：performanceexecutionduration（原始数值，界面统一显示 ms）</span>
+      </div>
+      <div class="scroll table-wrap"><table>
+        <thead><tr>
+          <th class="num">#</th>
+          <th>插件类型</th>
+          <th>消息</th>
+          <th class="num">次数</th>
+          <th class="num">平均 (ms)</th>
+          <th class="num">P50 (ms)</th>
+          <th class="num">P95 (ms)</th>
+          <th class="num">最大 (ms)</th>
+          <th class="num">构造平均 (ms)</th>
+          <th>最慢记录</th>
+        </tr></thead>
+        <tbody id="durationBody"></tbody>
+      </table></div>
+      <div class="slowest-bar">
+        <span class="muted">单条最慢 Top 5：</span>
+        <span id="slowestLine"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="rtab-records" class="rtab-panel hidden">
+    <div class="card">
+      <div class="row filter-bar" style="justify-content:space-between;margin-bottom:10px">
+        <div class="row">
+          <input id="recordSearch" class="search-input" placeholder="过滤类型 / 消息 / 实体 / CorrelationId / 异常…">
+          <label class="inline-check">排序
+            <select id="recordSort">
+              <option value="timeDesc">时间倒序</option>
+              <option value="timeAsc">时间正序</option>
+              <option value="durationDesc">耗时倒序</option>
+            </select>
+          </label>
+          <label class="inline-check">每页
+            <select id="recordPageSize">
+              <option value="20">20</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+          <label class="inline-check"><input id="recordErrorsOnly" type="checkbox"> 仅异常</label>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary btn-sm" id="recordPrevBtn">上一页</button>
+          <span id="recordPageInfo" class="muted"></span>
+          <button class="btn btn-secondary btn-sm" id="recordNextBtn">下一页</button>
+        </div>
+      </div>
+      <div class="scroll table-wrap"><table>
+        <thead><tr>
+          <th>时间 (UTC)</th>
+          <th>插件类型</th>
+          <th>消息</th>
+          <th>实体</th>
+          <th>操作类型</th>
+          <th>模式</th>
+          <th class="num">深度</th>
+          <th class="num">耗时 (ms)</th>
+          <th>异常</th>
+          <th>操作</th>
+        </tr></thead>
+        <tbody id="recordBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div id="rtab-timeline" class="rtab-panel hidden">
+    <div class="card">
+      <div class="row filter-bar" style="justify-content:space-between;margin-bottom:10px">
+        <div>
+          <label>CorrelationId 时间线</label>
+          <div class="hint" id="timelineHint">在「记录列表」或「异常聚类」中选择一条带 CorrelationId 的记录以展开时间线。</div>
+        </div>
+        <div class="row">
+          <input id="timelineInput" placeholder="CorrelationId (GUID)" style="width:300px">
+          <button class="btn btn-secondary btn-sm" id="timelineBtn">拉取时间线</button>
+          <button class="btn btn-secondary btn-sm hidden" id="timelineFetchEnvBtn">从环境拉取完整链</button>
+          <button class="btn btn-secondary btn-sm hidden" id="timelineToggleAllBtn">展开全部</button>
+        </div>
+      </div>
+      <div id="timelineBody"><div class="empty">暂无时间线</div></div>
+    </div>
+  </div>
+
+  <div id="rtab-detail" class="rtab-panel hidden">
+    <div class="card" id="detailCard"><div class="empty">选择一条记录查看详情</div></div>
+  </div>
+</section>
+
+<!-- 模板保存对话框（替代原生 prompt，避免 iframe / WebView 拦截） -->
+<div id="tplModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tplModalTitle">
+  <div class="modal-card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 id="tplModalTitle" style="font-size:15px">保存筛选模板</h2>
+      <button class="link-btn muted" id="tplModalClose" aria-label="关闭">✕</button>
+    </div>
+    <div style="margin-bottom:10px">
+      <label for="tplNameInput">模板名称（1~60 位中文/字母/数字/空格/_ . -）</label>
+      <input id="tplNameInput" maxlength="60" placeholder="如 最近24小时 Account 异常">
+    </div>
+    <div style="margin-bottom:12px">
+      <label for="tplDescInput">模板说明（可选）</label>
+      <input id="tplDescInput" maxlength="200" placeholder="简述该筛选条件的用途">
+    </div>
+    <div id="tplModalErr" class="err hidden" style="margin-bottom:10px"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-secondary btn-sm" id="tplCancelBtn">取消</button>
+      <button class="btn btn-sm" id="tplSaveConfirmBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认对话框 -->
+<div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+  <div class="modal-card">
+    <h2 id="confirmModalTitle" style="font-size:15px;margin-bottom:8px">确认操作</h2>
+    <div id="confirmModalMsg" class="muted" style="margin-bottom:14px;line-height:1.6"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-secondary btn-sm" id="confirmCancelBtn">取消</button>
+      <button class="btn btn-danger btn-sm" id="confirmOkBtn">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "server": {
+    "port": 3475
+  },
+  "query": {
+    "defaultWindowHours": 24,
+    "maxRecords": 5000,
+    "timeBudgetMs": 120000,
+    "pageSize": 500,
+    "timelineLimit": 200
+  },
+  "report": {
+    "defaultRedact": true
+  },
+  "templates": {
+    "file": "queries.json"
+  }
+}
