@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="fwBg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="0.55" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="fwSheen" x1="0" y1="0" x2="0" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#fwBg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#fwSheen)"/>
+  <rect x="28" y="30" width="72" height="12" rx="6" fill="#ffffff"/>
+  <rect x="28" y="52" width="48" height="12" rx="6" fill="#ffffff" opacity="0.82"/>
+  <rect x="28" y="74" width="60" height="12" rx="6" fill="#ffffff" opacity="0.82"/>
+  <rect x="82" y="74" width="18" height="12" rx="6" fill="#22d3ee"/>
+</svg>

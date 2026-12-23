@@ -1,24 +1,34 @@
 {
    "manifest_version": 3,
-   "name": "Dynamics 365 Power Pane",
-   "short_name": "Dynamics 365 Power Pane",
-   "version": "1.3.0",
-   "description": "Dynamics 365 Power Pane is a helper tool designed to integrate with Dynamics CRM/365 application and allow you to manipulate forms.",
+   "name": "Form Workbench for Dataverse",
+   "short_name": "Form Workbench",
+   "version": "1.0.0",
+   "description": "Developer workbench for Dataverse forms: inspect records, reveal fields, show schema names, run FetchXML and jump fast.",
    "minimum_chrome_version": "111",
    "icons": {
-      "128": "img/icon-128.png",
+      "16": "img/icon-16.png",
+      "24": "img/icon-24.png",
       "32": "img/icon-32.png",
       "48": "img/icon-48.png",
-      "64": "img/icon-64.png"
+      "64": "img/icon-64.png",
+      "128": "img/icon-128.png"
    },
    "action": {
-      "default_icon": "img/icon-48.png",
-      "default_title": "Dynamics 365 Power Pane"
+      "default_icon": {
+         "16": "img/icon-16.png",
+         "24": "img/icon-24.png",
+         "32": "img/icon-32.png",
+         "48": "img/icon-48.png"
+      },
+      "default_title": "Open Form Workbench"
    },
    "background": {
       "service_worker": "js/background.js"
    },
-   "options_page": "ui/options.html",
+   "options_ui": {
+      "page": "ui/options.html",
+      "open_in_tab": true
+   },
    "permissions": [ "scripting", "activeTab", "storage" ],
    "host_permissions": [ "http://*/*", "https://*/*" ],
    "content_scripts": [ {
@@ -28,7 +38,7 @@
       "run_at": "document_end"
    } ],
    "web_accessible_resources": [ {
-      "resources": [ "ui/pane.html", "ui/js/pane.js", "js/vendor/jquery.min.js", "img/*" ],
+      "resources": [ "ui/pane.html", "ui/js/pane.js", "js/vendor/jquery.min.js", "img/icon-24.png" ],
       "matches": [ "\u003Call_urls>" ]
    } ],
    "content_security_policy": {

@@ -1,27 +1,25 @@
 /**
- * Dynamics 365 Power Pane - content script
+ * Form Workbench for Dataverse - content script
  *
- * MV2 -> MV3 迁移点：
- *  1. browser.extension.getURL  ->  chrome.runtime.getURL
- *  2. 用 XMLHttpRequest 读扩展内资源 -> fetch(chrome.runtime.getURL(...))
- *  3. 内容脚本跑在隔离世界，看不到页面里的 Xrm / jQuery，
- *     所以 pane.js 改由后台用 chrome.scripting.executeScript({world:"MAIN"}) 注入；
- *     若该能力不可用，退化为插入 <script src="chrome-extension://..."> 标签的老办法。
- *  4. 原实现把 <link> 的地址写进了 src 属性（不会生效），样式实际来自 manifest 的
- *     content_scripts.css，这里不再重复插入，避免受页面 CSP 影响。
+ * Runs in the isolated world on every top-level page. Detects model-driven
+ * app pages (classic Dynamics CRM or Unified Interface), adds the launcher
+ * button to the navigation bar, loads the dock markup and asks the background
+ * service worker to inject ui/js/pane.js into the page's MAIN world
+ * (where Xrm and jQuery are available). Falls back to <script> tags when
+ * scripting.executeScript is unavailable.
  */
 (function () {
     "use strict";
 
     if (window.top !== window) {
-        // 只处理顶层框架（原实现同样注入 window.top）
+        // Only handle the top-level frame.
         return;
     }
 
-    if (window.__CRM_POWER_PANE_CONTENT_INIT__) {
+    if (window.__FORM_WORKBENCH_CONTENT_INIT__) {
         return;
     }
-    window.__CRM_POWER_PANE_CONTENT_INIT__ = true;
+    window.__FORM_WORKBENCH_CONTENT_INIT__ = true;
 
     var api = (typeof browser !== "undefined" && browser.runtime) ? browser : chrome;
 
@@ -45,7 +43,7 @@
     };
 
     /* -------------------------------------------------------------- */
-    /* 环境探测                                                        */
+    /* Environment detection                                           */
     /* -------------------------------------------------------------- */
 
     function getApplicationType() {
@@ -66,7 +64,7 @@
     }
 
     /* -------------------------------------------------------------- */
-    /* 选项页可见性配置（从 chrome.storage 读取并同步到面板 DOM）         */
+    /* Visibility preferences (chrome.storage -> dock DOM)             */
     /* -------------------------------------------------------------- */
 
     function readVisibilityPreferences(callback) {
@@ -97,7 +95,7 @@
                 });
                 return;
             } catch (error) {
-                /* sync 不可用时回落 local */
+                /* sync unavailable: fall back to local */
             }
         }
         if (api.storage.local) {
@@ -110,26 +108,26 @@
     }
 
     function applyVisibilityToDom(prefs) {
-        var pane = document.getElementById("crm-power-pane");
-        if (!pane || !prefs || typeof prefs !== "object") {
+        var root = document.getElementById("fw-root");
+        if (!root || !prefs || typeof prefs !== "object") {
             return;
         }
         try {
-            pane.setAttribute("data-visibility", JSON.stringify(prefs));
-        } catch (e) { /* 忽略 */ }
+            root.setAttribute("data-fw-visibility", JSON.stringify(prefs));
+        } catch (e) { /* ignore */ }
 
         var keys = Object.keys(prefs);
         for (var i = 0; i < keys.length; i++) {
             var id = keys[i];
             var el = document.getElementById(id);
-            if (el && el.classList && el.classList.contains("crm-power-pane-subgroup")) {
-                el.style.display = prefs[id] === false ? "none" : "";
+            if (el && el.classList && el.classList.contains("fw-item")) {
+                el.classList.toggle("fw-dim", prefs[id] === false);
             }
         }
 
         try {
-            document.dispatchEvent(new CustomEvent("crm-power-pane:visibility", { detail: prefs }));
-        } catch (e) { /* 忽略 */ }
+            document.dispatchEvent(new CustomEvent("form-workbench:visibility", { detail: prefs }));
+        } catch (e) { /* ignore */ }
     }
 
     function syncVisibilityPreferences() {
@@ -143,14 +141,14 @@
     }
 
     /* -------------------------------------------------------------- */
-    /* 导航栏按钮                                                      */
+    /* Navigation bar launcher button                                  */
     /* -------------------------------------------------------------- */
 
-    function buildPowerPaneButton() {
-        var powerPaneButton = document.createElement("span");
-        powerPaneButton.setAttribute("class", "navTabButton");
-        powerPaneButton.setAttribute("id", "crm-power-pane-button");
-        powerPaneButton.setAttribute("title", "Show Dynamics CRM Power Pane");
+    function buildWorkbenchButton() {
+        var trigger = document.createElement("span");
+        trigger.setAttribute("class", "navTabButton");
+        trigger.setAttribute("id", "fw-trigger");
+        trigger.setAttribute("title", "Open Form Workbench");
 
         var linkElement = document.createElement("a");
         linkElement.setAttribute("class", "navTabButtonLink");
@@ -161,31 +159,32 @@
 
         var imageElement = document.createElement("img");
         imageElement.setAttribute("src", api.runtime.getURL("img/icon-24.png"));
+        imageElement.setAttribute("alt", "Form Workbench");
 
         if (getApplicationType() === ApplicationType.Dynamics365) {
-            powerPaneButton.setAttribute("style", "float:left; width:50px; height:48px;cursor:pointer!important");
+            trigger.setAttribute("style", "float:left; width:50px; height:48px;cursor:pointer!important");
             linkElement.setAttribute("style", "float:left; width:50px; height:48px;cursor:pointer!important;text-align:center");
-            imageElement.setAttribute("style", "padding-top:10px");
+            imageElement.setAttribute("style", "padding-top:10px;width:24px;height:24px");
         }
 
         linkImageContainerElement.appendChild(imageElement);
         linkElement.appendChild(linkImageContainerElement);
-        powerPaneButton.appendChild(linkElement);
+        trigger.appendChild(linkElement);
 
-        return powerPaneButton;
+        return trigger;
     }
 
-    function injectPowerPaneButton() {
-        if (document.getElementById("crm-power-pane-button")) {
+    function injectWorkbenchButton() {
+        if (document.getElementById("fw-trigger")) {
             return true;
         }
-        var powerPaneButton = buildPowerPaneButton();
+        var trigger = buildWorkbenchButton();
         var applicationType = getApplicationType();
 
         if (applicationType === ApplicationType.DynamicsCRM) {
             var navBar = document.querySelector("#navBar");
             if (navBar) {
-                navBar.prepend(powerPaneButton);
+                navBar.prepend(trigger);
                 return true;
             }
             return false;
@@ -194,7 +193,7 @@
         if (applicationType === ApplicationType.Dynamics365) {
             var officeWaffle = document.querySelector("button[data-id=officewaffle]");
             if (officeWaffle) {
-                officeWaffle.before(powerPaneButton);
+                officeWaffle.before(trigger);
                 return true;
             }
             return false;
@@ -204,32 +203,32 @@
     }
 
     /* -------------------------------------------------------------- */
-    /* 面板 DOM                                                        */
+    /* Dock DOM                                                        */
     /* -------------------------------------------------------------- */
 
     function loadPaneMarkup() {
-        if (document.getElementById("crm-power-pane")) {
+        if (document.getElementById("fw-root")) {
             syncVisibilityPreferences();
             return Promise.resolve();
         }
         return fetch(api.runtime.getURL("ui/pane.html"))
             .then(function (response) {
                 if (!response.ok) {
-                    throw new Error("ui/pane.html 加载失败，HTTP " + response.status);
+                    throw new Error("ui/pane.html load failed, HTTP " + response.status);
                 }
                 return response.text();
             })
             .then(function (html) {
-                if (document.getElementById("crm-power-pane")) {
+                if (document.getElementById("fw-root")) {
                     syncVisibilityPreferences();
                     return;
                 }
                 var content = document.createElement("div");
-                content.className = "crm-power-pane-container";
+                content.className = "fw-container";
                 content.innerHTML = html;
                 var body = getTargetBody();
                 if (!body) {
-                    throw new Error("未找到页面 body");
+                    throw new Error("page body not found");
                 }
                 body.appendChild(content);
                 syncVisibilityPreferences();
@@ -237,13 +236,13 @@
     }
 
     /* -------------------------------------------------------------- */
-    /* 页面主世界脚本注入                                              */
+    /* Page MAIN-world script injection                                */
     /* -------------------------------------------------------------- */
 
     function requestPageScriptsInjection() {
         return new Promise(function (resolve) {
             try {
-                api.runtime.sendMessage({ type: "power-pane:inject-scripts" }, function (response) {
+                api.runtime.sendMessage({ type: "form-workbench:inject-scripts" }, function (response) {
                     if (api.runtime.lastError) {
                         resolve({ ok: false, error: api.runtime.lastError.message });
                         return;
@@ -272,27 +271,27 @@
             };
             script.onerror = function () {
                 script.remove();
-                reject(new Error(src + " 注入被页面拦截（可能是站点 CSP 限制）"));
+                reject(new Error(src + " injection blocked (site CSP?)"));
             };
             getTargetBody().appendChild(script);
         });
     }
 
     function injectPaneScriptTag() {
-        // 隔离世界看不到主世界的 window.__CRM_POWER_PANE_LOADED__，改为检查 DOM 标记与按钮状态
+        // The isolated world cannot see window.__FORM_WORKBENCH_LOADED__, so check the DOM marker.
         if (document.documentElement &&
-            document.documentElement.getAttribute("data-crm-power-pane-loaded") === "1" &&
-            document.getElementById("crm-power-pane-button")) {
+            document.documentElement.getAttribute("data-fw-loaded") === "1" &&
+            document.getElementById("fw-trigger")) {
             return Promise.resolve();
         }
 
-        // 先注入内置 jQuery 兜底，再加载 pane.js（避免 UCI / 无 jQuery 页面下 $ 未定义）
-        return appendScriptTag("crm-power-pane-jquery-script", api.runtime.getURL("js/vendor/jquery.min.js"))
+        // Load bundled jQuery first (pages without jQuery), then the workbench script.
+        return appendScriptTag("fw-jquery-script", api.runtime.getURL("js/vendor/jquery.min.js"))
             .catch(function (err) {
-                console.warn("[Power Pane] 兜底 jQuery 标签加载失败，继续尝试 pane.js:", err && err.message);
+                console.warn("[Form Workbench] Fallback jQuery tag failed, continuing with pane.js:", err && err.message);
             })
             .then(function () {
-                return appendScriptTag("crm-power-pane-main-script", api.runtime.getURL("ui/js/pane.js"));
+                return appendScriptTag("fw-main-script", api.runtime.getURL("ui/js/pane.js"));
             });
     }
 
@@ -301,13 +300,13 @@
             if (result && result.ok) {
                 return true;
             }
-            console.warn("[Power Pane] 主世界注入失败，尝试 <script> 标签兜底:", result && result.error);
+            console.warn("[Form Workbench] MAIN-world injection failed, trying <script> tag fallback:", result && result.error);
             return injectPaneScriptTag();
         });
     }
 
     /* -------------------------------------------------------------- */
-    /* 顶栏重渲染轻量监听（UCI SPA 路由切换可能重建 topBar）              */
+    /* Light observer for top bar re-renders (UCI SPA navigation)      */
     /* -------------------------------------------------------------- */
 
     function startTopBarObserver() {
@@ -319,7 +318,7 @@
             return;
         }
         state.observer = new MutationObserver(function () {
-            if (document.getElementById("crm-power-pane-button") && document.getElementById("crm-power-pane")) {
+            if (document.getElementById("fw-trigger") && document.getElementById("fw-root")) {
                 return;
             }
             if (state.reinjectTimer) {
@@ -327,10 +326,10 @@
             }
             state.reinjectTimer = setTimeout(function () {
                 state.reinjectTimer = null;
-                if (!document.getElementById("crm-power-pane-button")) {
-                    injectPowerPaneButton();
+                if (!document.getElementById("fw-trigger")) {
+                    injectWorkbenchButton();
                 }
-                if (!document.getElementById("crm-power-pane") && !state.injecting) {
+                if (!document.getElementById("fw-root") && !state.injecting) {
                     bootstrap();
                 }
             }, 300);
@@ -339,7 +338,7 @@
     }
 
     /* -------------------------------------------------------------- */
-    /* 初始化与按需重新注入                                            */
+    /* Bootstrap & on-demand re-injection                              */
     /* -------------------------------------------------------------- */
 
     function bootstrap() {
@@ -361,7 +360,7 @@
             })
             .catch(function (error) {
                 state.injecting = false;
-                console.error("[Power Pane] 初始化失败:", error);
+                console.error("[Form Workbench] Initialization failed:", error);
                 throw error;
             });
     }
@@ -379,37 +378,45 @@
                 return;
             }
 
-            // 打开记录后页面结构才出现，所以一直重试到导航栏就绪为止
-            if (!document.getElementById("crm-power-pane-button")) {
-                if (!injectPowerPaneButton()) {
+            // The page structure only appears after a record is opened, so keep
+            // retrying until the navigation bar is ready.
+            if (!document.getElementById("fw-trigger")) {
+                if (!injectWorkbenchButton()) {
                     return;
                 }
             }
 
-            if (document.getElementById("crm-power-pane") &&
+            if (document.getElementById("fw-root") &&
                 document.documentElement &&
-                document.documentElement.getAttribute("data-crm-power-pane-loaded") === "1") {
+                document.documentElement.getAttribute("data-fw-loaded") === "1") {
                 clearInterval(state.timer);
                 state.timer = null;
                 startTopBarObserver();
                 return;
             }
 
-            // 仅在 bootstrap() 成功后才清除定时器，失败时保留定时器继续重试
-            bootstrap().catch(function () { /* 已在 bootstrap 内记录日志 */ });
+            // Only clear the timer after bootstrap() succeeds; on failure keep retrying.
+            bootstrap().catch(function () { /* already logged in bootstrap */ });
         }, Settings.IntervalMs);
+
+        // Complete initial load immediately as well (do not wait for the first tick).
+        if (getApplicationType()) {
+            if (injectWorkbenchButton()) {
+                bootstrap().catch(function () { /* ignore */ });
+            }
+        }
     }
 
-    // 支持点击扩展工具栏图标时按需补齐按钮、面板 DOM 与主世界脚本
+    // Support the toolbar icon clicking to inject the button, dock DOM and MAIN-world script on demand.
     api.runtime.onMessage.addListener(function (message, sender, sendResponse) {
-        if (!message || message.type !== "power-pane:ensure-injected") {
+        if (!message || message.type !== "form-workbench:ensure-injected") {
             return;
         }
         if (!getApplicationType()) {
             sendResponse({ ok: false, error: "not a Dynamics CRM / 365 page" });
             return;
         }
-        injectPowerPaneButton();
+        injectWorkbenchButton();
         bootstrap()
             .then(function () {
                 sendResponse({ ok: true });

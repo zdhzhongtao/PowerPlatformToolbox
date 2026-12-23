@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 440px; height: 280px; overflow: hidden; }
+  body {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 0 32px;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    color: #f8fafc;
+    background:
+      radial-gradient(420px 260px at 100% 0%, rgba(6, 182, 212, 0.34), transparent 62%),
+      radial-gradient(460px 320px at 0% 100%, rgba(99, 102, 241, 0.5), transparent 64%),
+      linear-gradient(155deg, #0b1220 0%, #111a33 100%);
+  }
+  .glow { position: absolute; inset: 0; background-image: radial-gradient(rgba(148,163,184,.16) 1px, transparent 1px); background-size: 18px 18px; mask-image: linear-gradient(120deg, rgba(0,0,0,.6), transparent 70%); }
+  .logo { position: relative; flex: 0 0 96px; width: 96px; height: 96px; filter: drop-shadow(0 18px 30px rgba(79,70,229,.55)); }
+  .copy { position: relative; min-width: 0; }
+  .kicker { font-size: 10px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #7dd3fc; }
+  h1 { margin: 6px 0 0; font-size: 31px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+  p { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: #cbd5e1; max-width: 250px; }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <svg class="logo" viewBox="0 0 128 128">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#6366f1"/><stop offset="0.55" stop-color="#3b82f6"/><stop offset="1" stop-color="#06b6d4"/>
+      </linearGradient>
+    </defs>
+    <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#g)"/>
+    <rect x="28" y="30" width="72" height="12" rx="6" fill="#fff"/>
+    <rect x="28" y="52" width="48" height="12" rx="6" fill="#fff" opacity="0.82"/>
+    <rect x="28" y="74" width="60" height="12" rx="6" fill="#fff" opacity="0.82"/>
+    <rect x="82" y="74" width="18" height="12" rx="6" fill="#22d3ee"/>
+  </svg>
+  <div class="copy">
+    <div class="kicker">Dataverse · Dynamics 365</div>
+    <h1>Form Workbench</h1>
+    <p>Inspect records, reveal fields, show schema names and run FetchXML — right inside the form.</p>
+  </div>
+</body>
+</html>

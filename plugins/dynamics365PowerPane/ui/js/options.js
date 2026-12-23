@@ -1,11 +1,10 @@
 /**
- * Dynamics 365 Power Pane - options page
+ * Form Workbench for Dataverse - options page
  *
- * MV2 -> MV3 迁移点：
- *  1. browser.extension.getURL -> chrome.runtime.getURL
- *  2. XMLHttpRequest 读扩展资源 -> fetch
- *  3. chrome.storage.sync 在未登录同步账号 / 打包为未打包扩展时可能不可用，
- *     这里回落到 chrome.storage.local，避免设置页报错。
+ * Builds the settings list from ui/pane.html so the options page always stays
+ * in sync with the actions defined in the dock. Preferences are stored under
+ * each action's element id; both chrome.storage.sync and chrome.storage.local
+ * are supported (sync falls back to local when unavailable).
  */
 (function () {
     "use strict";
@@ -26,7 +25,7 @@
                         callback(items);
                         return;
                     }
-                    // 若 sync 为空，尝试读取之前回落写入到 local 的配置
+                    // If sync is empty, check settings previously saved to local as a fallback.
                     if (api.storage.local) {
                         api.storage.local.get(null, function (localItems) {
                             callback(localItems || items || {});
@@ -37,7 +36,7 @@
                 });
                 return;
             } catch (error) {
-                /* 同步存储不可用，走本地存储 */
+                /* sync unavailable: fall back to local */
             }
         }
         api.storage.local.get(null, function (localItems) {
@@ -59,7 +58,7 @@
                 });
                 return;
             } catch (error) {
-                /* 同步存储不可用，走本地存储 */
+                /* sync unavailable: fall back to local */
             }
         }
         api.storage.local.set(dataToSave, function () {
@@ -67,23 +66,42 @@
         });
     }
 
+    function showStatus(message, isError) {
+        var status = document.getElementById("status");
+        if (!status) {
+            return;
+        }
+        status.textContent = message;
+        status.className = "fw-opt-status" + (isError ? " fw-opt-status-error" : " fw-opt-status-ok");
+        window.clearTimeout(showStatus._timer);
+        showStatus._timer = setTimeout(function () {
+            status.textContent = "";
+            status.className = "fw-opt-status";
+        }, 2200);
+    }
+
+    function getCheckboxes() {
+        var form = document.getElementById("options");
+        return form ? form.querySelectorAll('input[type="checkbox"]') : [];
+    }
+
     // Saves options to chrome.storage
     function saveOptions() {
         var dataToSave = {};
-        var options = document.forms[0].elements;
+        var checkboxes = getCheckboxes();
 
-        for (var i = 0; i < options.length; i++) {
-            if (options[i].id) {
-                dataToSave[options[i].id] = options[i].checked;
+        for (var i = 0; i < checkboxes.length; i++) {
+            if (checkboxes[i].id) {
+                dataToSave[checkboxes[i].id] = checkboxes[i].checked;
             }
         }
 
         storageSet(dataToSave, function (ok) {
-            var status = document.getElementById("status");
-            status.textContent = ok ? "Options saved." : "Failed to save options.";
-            setTimeout(function () {
-                status.textContent = "";
-            }, 1000);
+            if (ok) {
+                showStatus("Changes saved", false);
+            } else {
+                showStatus("Could not save changes", true);
+            }
         });
     }
 
@@ -95,65 +113,127 @@
                     continue;
                 }
                 var optionCheckbox = document.getElementById(option);
-                if (optionCheckbox) {
+                if (optionCheckbox && optionCheckbox.type === "checkbox") {
                     optionCheckbox.checked = Boolean(options[option]);
                 }
             }
         });
     }
 
-    // Generates options page based on pane.html content
+    function filterOptions(rawQuery) {
+        var query = String(rawQuery || "").trim().toLowerCase();
+        var groups = document.querySelectorAll(".fw-opt-group");
+        var visibleRows = 0;
+
+        for (var i = 0; i < groups.length; i++) {
+            var group = groups[i];
+            var rows = group.querySelectorAll(".fw-opt-row");
+            var groupVisible = 0;
+            for (var j = 0; j < rows.length; j++) {
+                var haystack = rows[j].textContent.toLowerCase();
+                var hit = !query || haystack.indexOf(query) > -1;
+                rows[j].hidden = !hit;
+                if (hit) {
+                    groupVisible++;
+                }
+            }
+            group.hidden = groupVisible === 0;
+            visibleRows += groupVisible;
+        }
+
+        var empty = document.getElementById("fw-opt-empty");
+        if (empty) {
+            empty.hidden = visibleRows !== 0;
+        }
+    }
+
+    // Generates the options page from ui/pane.html content
     function generateOptionsPage() {
         fetch(api.runtime.getURL("ui/pane.html"))
             .then(function (response) {
                 if (!response.ok) {
-                    throw new Error("ui/pane.html 加载失败，HTTP " + response.status);
+                    throw new Error("ui/pane.html load failed, HTTP " + response.status);
                 }
                 return response.text();
             })
             .then(function (html) {
                 var parser = new DOMParser();
                 var paneDocument = parser.parseFromString(html, "text/html");
-                var paneSections = paneDocument.getElementsByClassName("crm-power-pane-section");
+                var paneSections = paneDocument.getElementsByClassName("fw-section");
                 var options = document.getElementById("options");
 
                 for (var i = 0; i < paneSections.length; i++) {
-                    var optionsGroup = document.createElement("div");
-                    var headerEl = paneSections[i].getElementsByClassName("crm-power-pane-header")[0];
-                    var headerText = headerEl ? headerEl.textContent.trim() : "";
-                    if (headerText) {
-                        var groupHeader = document.createElement("h3");
-                        groupHeader.textContent = headerText;
-                        optionsGroup.appendChild(groupHeader);
+                    var section = paneSections[i];
+                    var titleEl = section.getElementsByClassName("fw-section-title")[0];
+                    var titleText = titleEl ? titleEl.textContent.trim() : "";
+                    var paneItems = section.getElementsByClassName("fw-item");
+
+                    if (!paneItems.length) {
+                        continue;
                     }
 
-                    var paneItems = paneSections[i].getElementsByClassName("crm-power-pane-subgroup");
+                    var group = document.createElement("section");
+                    group.className = "fw-opt-group";
+
+                    if (titleText) {
+                        var groupTitle = document.createElement("h2");
+                        groupTitle.className = "fw-opt-group-title";
+                        groupTitle.textContent = titleText;
+                        group.appendChild(groupTitle);
+                    }
+
+                    var card = document.createElement("div");
+                    card.className = "fw-opt-card";
+
                     for (var j = 0; j < paneItems.length; j++) {
+                        var item = paneItems[j];
+                        if (!item.id) {
+                            continue;
+                        }
+
+                        var textEl = item.getElementsByClassName("fw-txt")[0];
+                        var labelText = textEl ? textEl.textContent.trim() : item.textContent.trim();
+                        var shortKey = item.id.replace(/^fw-action-/, "");
+
+                        var row = document.createElement("label");
+                        row.className = "fw-opt-row";
+                        row.htmlFor = item.id;
+
                         var checkbox = document.createElement("input");
                         checkbox.type = "checkbox";
+                        checkbox.id = item.id;
                         checkbox.checked = true;
-                        checkbox.id = paneItems[j].id;
 
-                        var labelText = paneItems[j].children[0]
-                            ? paneItems[j].children[0].textContent.trim()
-                            : paneItems[j].textContent.trim();
+                        var switchEl = document.createElement("span");
+                        switchEl.className = "fw-opt-switch";
+                        switchEl.setAttribute("aria-hidden", "true");
 
-                        var optionsItem = document.createElement("label");
-                        optionsItem.htmlFor = paneItems[j].id;
-                        optionsItem.appendChild(checkbox);
-                        optionsItem.appendChild(document.createTextNode(labelText));
+                        var nameEl = document.createElement("span");
+                        nameEl.className = "fw-opt-name";
+                        nameEl.textContent = labelText;
 
-                        optionsGroup.appendChild(optionsItem);
+                        var keyEl = document.createElement("code");
+                        keyEl.className = "fw-opt-key";
+                        keyEl.textContent = shortKey;
+
+                        row.appendChild(checkbox);
+                        row.appendChild(switchEl);
+                        row.appendChild(nameEl);
+                        row.appendChild(keyEl);
+                        card.appendChild(row);
                     }
 
-                    options.appendChild(optionsGroup);
+                    group.appendChild(card);
+                    options.appendChild(group);
                 }
 
-                // 面板项生成之后再读取已保存的勾选状态，避免被默认值覆盖
+                // Load saved state only after the rows exist, so defaults do not overwrite it.
                 loadOptions();
+                filterOptions(document.getElementById("fw-opt-filter").value);
             })
             .catch(function (error) {
-                console.error("[Power Pane] 生成设置页失败:", error);
+                console.error("[Form Workbench] Failed to build the options page:", error);
+                showStatus("Failed to load actions", true);
             });
     }
 
@@ -161,18 +241,25 @@
         document.getElementById("save").addEventListener("click", saveOptions);
 
         document.getElementById("select-all").addEventListener("click", function () {
-            var checkboxes = document.forms[0].elements;
+            var checkboxes = getCheckboxes();
             for (var i = 0; i < checkboxes.length; i++) {
                 checkboxes[i].checked = true;
             }
         });
 
         document.getElementById("deselect-all").addEventListener("click", function () {
-            var checkboxes = document.forms[0].elements;
+            var checkboxes = getCheckboxes();
             for (var i = 0; i < checkboxes.length; i++) {
                 checkboxes[i].checked = false;
             }
         });
+
+        var filter = document.getElementById("fw-opt-filter");
+        if (filter) {
+            filter.addEventListener("input", function () {
+                filterOptions(filter.value);
+            });
+        }
     }
 
     document.addEventListener("DOMContentLoaded", function () {

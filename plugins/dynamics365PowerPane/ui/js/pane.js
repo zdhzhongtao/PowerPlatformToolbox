@@ -1,5 +1,5 @@
 /**
- * Dynamics 365 Power Pane - 面板逻辑
+ * Form Workbench for Dataverse - panel logic
  *
  * 本文件运行在页面的主世界(MAIN world)，因此可以直接访问 Xrm / jQuery。
  * 由后台通过 chrome.scripting.executeScript({ world: "MAIN" }) 注入，
@@ -9,52 +9,52 @@
 (function ($) {
     "use strict";
 
-    // jQuery 不可用时不提前锁死 __CRM_POWER_PANE_LOADED__，避免 jQuery.noConflict() 等场景下永久无法初始化
+    // jQuery 不可用时不提前锁死 __FORM_WORKBENCH_LOADED__，避免 jQuery.noConflict() 等场景下永久无法初始化
     if (typeof $ !== "function") {
-        console.warn("[Power Pane] jQuery is not available; skipping initialization.");
+        console.warn("[Form Workbench] jQuery is not available; skipping initialization.");
         return;
     }
 
-    if (window.__CRM_POWER_PANE_LOADED__) {
+    if (window.__FORM_WORKBENCH_LOADED__) {
         return;
     }
 
     // 确认 jQuery 可用后再标记已加载，供后台 / 内容脚本避免重复注入
-    window.__CRM_POWER_PANE_LOADED__ = true;
+    window.__FORM_WORKBENCH_LOADED__ = true;
     if (document.documentElement) {
-        document.documentElement.setAttribute("data-crm-power-pane-loaded", "1");
+        document.documentElement.setAttribute("data-fw-loaded", "1");
     }
 
     $(function () {
-        var CrmPowerPane = {
+        var FormWorkbench = {
             ApplicationType: {
                 DynamicsCRM: "Dynamics CRM",
                 Dynamics365: "Dynamics 365"
             },
             Constants: {
                 SlideTime: 250,
-                NotificationClassPrefix: "crm-power-pane-",
+                NotificationClassPrefix: "fw-toast-",
                 NotificationTimer: null
             },
             UI: {
                 ShowNotification: function (message, type, time) {
-                    window.clearTimeout(CrmPowerPane.Constants.NotificationTimer);
+                    window.clearTimeout(FormWorkbench.Constants.NotificationTimer);
                     time = time || 5500;
                     type = type || "info";
-                    var className = CrmPowerPane.Constants.NotificationClassPrefix + type;
-                    var $notification = $("#crm-power-pane-notification");
+                    var className = FormWorkbench.Constants.NotificationClassPrefix + type;
+                    var $notification = $("#fw-toast");
                     $notification.find("span").html(message);
                     $notification.attr("class", "");
-                    $notification.addClass(className).fadeIn(CrmPowerPane.Constants.SlideTime);
-                    CrmPowerPane.Constants.NotificationTimer = setTimeout(function () {
-                        $notification.fadeOut(CrmPowerPane.Constants.SlideTime);
+                    $notification.addClass(className).fadeIn(FormWorkbench.Constants.SlideTime);
+                    FormWorkbench.Constants.NotificationTimer = setTimeout(function () {
+                        $notification.fadeOut(FormWorkbench.Constants.SlideTime);
                     }, time);
                 },
                 CloseAllPopups: function () {
-                    $("#crm-power-pane-popup").fadeOut(CrmPowerPane.Constants.SlideTime);
-                    $("#crm-power-pane-fetchxml-popup").fadeOut(CrmPowerPane.Constants.SlideTime);
-                    $("#crm-power-pane-solutions-popup").fadeOut(CrmPowerPane.Constants.SlideTime);
-                    $("#crm-power-pane-popup-bg").fadeOut(CrmPowerPane.Constants.SlideTime);
+                    $("#fw-popup").fadeOut(FormWorkbench.Constants.SlideTime);
+                    $("#fw-fetchxml-popup").fadeOut(FormWorkbench.Constants.SlideTime);
+                    $("#fw-solutions-popup").fadeOut(FormWorkbench.Constants.SlideTime);
+                    $("#fw-popup-bg").fadeOut(FormWorkbench.Constants.SlideTime);
                 },
                 ApplyVisibilityPreferences: function (prefs) {
                     var applyMap = function (map) {
@@ -65,8 +65,8 @@
                         for (var i = 0; i < keys.length; i++) {
                             var id = keys[i];
                             var el = document.getElementById(id);
-                            if (el && el.classList && el.classList.contains("crm-power-pane-subgroup")) {
-                                el.style.display = map[id] === false ? "none" : "";
+                            if (el && el.classList && el.classList.contains("fw-item")) {
+                                el.classList.toggle("fw-dim", map[id] === false);
                             }
                         }
                     };
@@ -77,10 +77,10 @@
                     }
 
                     // 优先读取内容脚本从 chrome.storage 同步到 DOM 的配置
-                    var paneEl = document.getElementById("crm-power-pane");
-                    if (paneEl && paneEl.getAttribute("data-visibility")) {
+                    var paneEl = document.getElementById("fw-root");
+                    if (paneEl && paneEl.getAttribute("data-fw-visibility")) {
                         try {
-                            applyMap(JSON.parse(paneEl.getAttribute("data-visibility")));
+                            applyMap(JSON.parse(paneEl.getAttribute("data-fw-visibility")));
                         } catch (e) { /* 忽略损坏属性 */ }
                     }
 
@@ -114,7 +114,7 @@
                 },
                 BuildInputPopup: function (header, description, parameters, callback, inlineTransition) {
                     inlineTransition = inlineTransition || false;
-                    var popup = new CrmPowerPane.UI.Popup();
+                    var popup = new FormWorkbench.UI.Popup();
                     for (var i = 0; i < parameters.length; i++) {
                         var p = parameters[i];
                         popup.AddParameter(p.label, p.name, p.defaultValue);
@@ -125,7 +125,7 @@
                     popup.RetreiveData(callback);
                 },
                 BuildOutputPopup: function (header, description, parameters, callback) {
-                    var popup = new CrmPowerPane.UI.Popup();
+                    var popup = new FormWorkbench.UI.Popup();
                     for (var i = 0; i < parameters.length; i++) {
                         var p = parameters[i];
                         popup.AddParameter(p.label, i, p.value);
@@ -140,16 +140,16 @@
                     this.Description = null;
                     this.InlineTransition = null;
                     this.Initialize = function () {
-                        var $popup = $("#crm-power-pane-popup");
+                        var $popup = $("#fw-popup");
                         $popup.find("h1").html(this.Header).toggle(this.Header != null);
                         $popup.find("p").html(this.Description).toggle(this.Description != null);
                         $popup.find("ul").empty();
 
-                        $popup.off("keyup.powerpane").on("keyup.powerpane", function (event) {
+                        $popup.off("keyup.formworkbench").on("keyup.formworkbench", function (event) {
                             if (event.key === "Enter") {
-                                $("#crm-power-pane-popup-ok").trigger("click");
+                                $("#fw-popup-ok").trigger("click");
                             } else if (event.key === "Escape") {
-                                $("#crm-power-pane-popup-cancel").trigger("click");
+                                $("#fw-popup-cancel").trigger("click");
                             }
                         });
                         return $popup;
@@ -170,24 +170,24 @@
                             var p = this.Parameters[key];
                             var defaultValue = (p.value === null || p.value === undefined) ? "" : String(p.value);
                             var $li = $("<li></li>");
-                            $("<span class='crm-power-pane-popup-input-text'></span>").text(p.label + ":").appendTo($li);
+                            $("<span class='fw-popup-input-text'></span>").text(p.label + ":").appendTo($li);
                             $("<input type='text' />").attr("name", key).val(defaultValue).appendTo($li);
                             $popupParameters.append($li);
                         }
 
-                        $popup.fadeIn(CrmPowerPane.Constants.SlideTime);
+                        $popup.fadeIn(FormWorkbench.Constants.SlideTime);
                         $popup.find("input").first().focus();
-                        var $popupBg = $("#crm-power-pane-popup-bg");
-                        $popupBg.fadeIn(CrmPowerPane.Constants.SlideTime);
+                        var $popupBg = $("#fw-popup-bg");
+                        $popupBg.fadeIn(FormWorkbench.Constants.SlideTime);
                         var transition = this.InlineTransition;
-                        $("#crm-power-pane-popup-ok").off("click.powerpane").on("click.powerpane",
+                        $("#fw-popup-ok").off("click.formworkbench").on("click.formworkbench",
                             {
                                 $popupList: $popupParameters,
                                 popupObj: this
                             }, function (event) {
                                 if (transition !== true) {
-                                    $popup.fadeOut(CrmPowerPane.Constants.SlideTime);
-                                    $popupBg.fadeOut(CrmPowerPane.Constants.SlideTime);
+                                    $popup.fadeOut(FormWorkbench.Constants.SlideTime);
+                                    $popupBg.fadeOut(FormWorkbench.Constants.SlideTime);
                                 }
 
                                 var popupObj = event.data.popupObj;
@@ -205,9 +205,9 @@
                                 try {
                                     callback(popupObj);
                                 } catch (err) {
-                                    CrmPowerPane.UI.CloseAllPopups();
-                                    CrmPowerPane.UI.ShowNotification(
-                                        "Action failed: " + CrmPowerPane.Utils.EscapeHtml(err && err.message ? err.message : String(err)),
+                                    FormWorkbench.UI.CloseAllPopups();
+                                    FormWorkbench.UI.ShowNotification(
+                                        "Something went wrong: " + FormWorkbench.Utils.EscapeHtml(err && err.message ? err.message : String(err)),
                                         "error"
                                     );
                                 }
@@ -216,7 +216,7 @@
                     this.ShowData = function () {
                         var $popup = this.Initialize();
                         var $popupParameters = $popup.find("ul");
-                        var currentXrm = CrmPowerPane.TargetFrame.GetXrm();
+                        var currentXrm = FormWorkbench.TargetFrame.GetXrm();
                         var clientUrl = "";
                         try {
                             if (currentXrm && currentXrm.Page && currentXrm.Page.context && currentXrm.Page.context.getClientUrl) {
@@ -245,13 +245,13 @@
                                 continue;
                             }
                             var $li = $("<li></li>");
-                            $("<span class='crm-power-pane-popup-input-text'></span>").text(p.label + ":").appendTo($li);
+                            $("<span class='fw-popup-input-text'></span>").text(p.label + ":").appendTo($li);
 
                             if (Array.isArray(p.value)) {
                                 if (p.value.length === 0) {
-                                    $("<span class='crm-power-pane-empty-list'></span>").text("(None)").appendTo($li);
+                                    $("<span class='fw-empty-list'></span>").text("(None)").appendTo($li);
                                 } else {
-                                    var $subList = $("<ul class='crm-power-pane-sublist'></ul>");
+                                    var $subList = $("<ul class='fw-sublist'></ul>");
                                     for (var j = 0; j < p.value.length; j++) {
                                         var item = p.value[j];
                                         if (!item) {
@@ -262,7 +262,7 @@
                                             + "/main.aspx?etn=" + encodeURIComponent(item.entityType || "")
                                             + "&id=" + encodeURIComponent(item.id || "")
                                             + "&pagetype=entityrecord";
-                                        var $link = $("<a href='#' class='crm-power-pane-record-link'></a>").text(item.name || item.id || "");
+                                        var $link = $("<a href='#' class='fw-record-link'></a>").text(item.name || item.id || "");
                                         (function (targetUrl) {
                                             $link.on("click", function (ev) {
                                                 ev.preventDefault();
@@ -277,35 +277,22 @@
                             } else {
                                 var displayVal = (p.value === null || p.value === undefined) ? "" : String(p.value);
                                 $("<input type='text' />").attr("name", key).val(displayVal).appendTo($li);
-                                $("<span class='crm-power-pane-copy'>Copy it!</span>").appendTo($li);
+                                $("<span class='fw-copy'>Copy</span>").appendTo($li);
                             }
 
                             $popupParameters.append($li);
                         }
 
-                        $popup.fadeIn(CrmPowerPane.Constants.SlideTime);
+                        $popup.fadeIn(FormWorkbench.Constants.SlideTime);
                         $popup.find("input").first().focus();
-                        var $popupBg = $("#crm-power-pane-popup-bg");
-                        $popupBg.fadeIn(CrmPowerPane.Constants.SlideTime);
+                        var $popupBg = $("#fw-popup-bg");
+                        $popupBg.fadeIn(FormWorkbench.Constants.SlideTime);
 
-                        $("#crm-power-pane-popup-ok").off("click.powerpane").on("click.powerpane", function () {
-                            $popup.fadeOut(CrmPowerPane.Constants.SlideTime);
-                            $popupBg.fadeOut(CrmPowerPane.Constants.SlideTime);
+                        $("#fw-popup-ok").off("click.formworkbench").on("click.formworkbench", function () {
+                            $popup.fadeOut(FormWorkbench.Constants.SlideTime);
+                            $popupBg.fadeOut(FormWorkbench.Constants.SlideTime);
                         });
                     };
-                },
-                SetButtonBackgrounds: function () {
-                    var color = "#001ca5";
-                    if (CrmPowerPane.TargetFrame.GetApplicationType() === CrmPowerPane.ApplicationType.DynamicsCRM) {
-                        color = $("#crmMasthead").css("background-color") || color;
-                    } else if (CrmPowerPane.TargetFrame.GetApplicationType() === CrmPowerPane.ApplicationType.Dynamics365) {
-                        color = $("div[data-id=topBar]").css("background-color") || color;
-                    }
-
-                    color = (color === "rgb(0, 32, 80)" || color === "rgb(0, 20, 51)") ? "#001ca5" : color;
-
-                    $(".crm-power-pane-subgroup .icon").css("background-color", color);
-                    $(".crm-power-pane-header").css("color", color);
                 }
             },
             Utils: {
@@ -327,11 +314,11 @@
                     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
                         navigator.clipboard.writeText(value).then(
                             function () { if (onSuccess) onSuccess(); },
-                            function () { CrmPowerPane.Utils.CopyTextFallback(value, fallbackLabel, onSuccess, onFailure); }
+                            function () { FormWorkbench.Utils.CopyTextFallback(value, fallbackLabel, onSuccess, onFailure); }
                         );
                         return;
                     }
-                    CrmPowerPane.Utils.CopyTextFallback(value, fallbackLabel, onSuccess, onFailure);
+                    FormWorkbench.Utils.CopyTextFallback(value, fallbackLabel, onSuccess, onFailure);
                 },
                 CopyTextFallback: function (value, fallbackLabel, onSuccess, onFailure) {
                     var tempTextArea = document.createElement("textarea");
@@ -360,7 +347,7 @@
                     if (copied) {
                         if (onSuccess) onSuccess();
                     } else if (fallbackLabel) {
-                        window.prompt("Copying is not supported. Please copy it yourself. " + fallbackLabel, value);
+                        window.prompt("Clipboard access is unavailable. Copy the value manually: " + fallbackLabel, value);
                         if (onFailure) onFailure();
                     } else if (onFailure) {
                         onFailure();
@@ -394,10 +381,10 @@
                     try {
                         var xmlDoc = new DOMParser().parseFromString(sourceXml, "application/xml");
                         if (!xmlDoc || xmlDoc.getElementsByTagName("parsererror").length > 0) {
-                            return CrmPowerPane.Utils.PrettifyXmlFallback(sourceXml);
+                            return FormWorkbench.Utils.PrettifyXmlFallback(sourceXml);
                         }
                         if (typeof XSLTProcessor === "undefined") {
-                            return CrmPowerPane.Utils.PrettifyXmlFallback(sourceXml);
+                            return FormWorkbench.Utils.PrettifyXmlFallback(sourceXml);
                         }
                         var xsltDoc = new DOMParser().parseFromString([
                             '<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">',
@@ -416,17 +403,17 @@
                         xsltProcessor.importStylesheet(xsltDoc);
                         var resultDoc = xsltProcessor.transformToDocument(xmlDoc);
                         if (!resultDoc) {
-                            return CrmPowerPane.Utils.PrettifyXmlFallback(sourceXml);
+                            return FormWorkbench.Utils.PrettifyXmlFallback(sourceXml);
                         }
                         return new XMLSerializer().serializeToString(resultDoc);
                     } catch (e) {
-                        return CrmPowerPane.Utils.PrettifyXmlFallback(sourceXml);
+                        return FormWorkbench.Utils.PrettifyXmlFallback(sourceXml);
                     }
                 }
             },
             ServiceOperations: {
                 ExecuteQuery: function (query, isAsync, successCallback, errorCallback) {
-                    var currentXrm = CrmPowerPane.TargetFrame.GetXrm();
+                    var currentXrm = FormWorkbench.TargetFrame.GetXrm();
                     if (!currentXrm || !currentXrm.Page || !currentXrm.Page.context) {
                         if (errorCallback) errorCallback({ message: "Xrm context is unavailable." });
                         return;
@@ -462,7 +449,7 @@
                     req.send();
                 },
                 RetrieveEntities: function () {
-                    CrmPowerPane.ServiceOperations.ExecuteQuery(
+                    FormWorkbench.ServiceOperations.ExecuteQuery(
                         "EntityDefinitions?$select=LogicalName,ObjectTypeCode,DisplayName&$filter=IsValidForAdvancedFind eq true",
                         true,
                         function (data) {
@@ -472,7 +459,7 @@
                     );
                 },
                 RetrieveEntityMetadata: function (entityMetadataId) {
-                    CrmPowerPane.ServiceOperations.ExecuteQuery(
+                    FormWorkbench.ServiceOperations.ExecuteQuery(
                         "EntityDefinitions(" + entityMetadataId + ")?$select=LogicalName&$expand=Attributes($select=LogicalName,DisplayName)",
                         true,
                         function (data) {
@@ -535,31 +522,31 @@
                     var topBar = document.querySelector("div[data-id=topBar]");
 
                     if (mainBody && mainBody.length > 0) {
-                        return CrmPowerPane.ApplicationType.DynamicsCRM;
+                        return FormWorkbench.ApplicationType.DynamicsCRM;
                     } else if (topBar) {
-                        return CrmPowerPane.ApplicationType.Dynamics365;
+                        return FormWorkbench.ApplicationType.Dynamics365;
                     } else {
                         return null;
                     }
                 },
                 GetContent: function () {
                     try {
-                        var applicationType = CrmPowerPane.TargetFrame.GetApplicationType();
-                        if (applicationType === CrmPowerPane.ApplicationType.DynamicsCRM) {
+                        var applicationType = FormWorkbench.TargetFrame.GetApplicationType();
+                        if (applicationType === FormWorkbench.ApplicationType.DynamicsCRM) {
                             var formFrame = $("iframe").filter(function () {
                                 return $(this).css("visibility") === "visible";
                             })[0];
                             if (!formFrame || !formFrame.contentWindow) {
                                 return null;
                             }
-                            return CrmPowerPane.TargetFrame.EnsureJQuery(formFrame.contentWindow);
-                        } else if (applicationType === CrmPowerPane.ApplicationType.Dynamics365) {
-                            return CrmPowerPane.TargetFrame.EnsureJQuery(window);
+                            return FormWorkbench.TargetFrame.EnsureJQuery(formFrame.contentWindow);
+                        } else if (applicationType === FormWorkbench.ApplicationType.Dynamics365) {
+                            return FormWorkbench.TargetFrame.EnsureJQuery(window);
                         } else {
                             return null;
                         }
                     } catch (e) {
-                        CrmPowerPane.Errors.ExecutionError(e);
+                        FormWorkbench.Errors.ExecutionError(e);
                         return null;
                     }
                 },
@@ -571,18 +558,18 @@
                         }
                         return typeof window.Xrm !== "undefined" ? window.Xrm : null;
                     } catch (e) {
-                        CrmPowerPane.Errors.ExecutionError(e);
+                        FormWorkbench.Errors.ExecutionError(e);
                         return null;
                     }
                 }
             },
             Errors: {
                 ExecutionError: function (e) {
-                    console.error("[Power Pane] An error occurred while accessing CRM context.", e);
-                    CrmPowerPane.UI.ShowNotification("Unable to access CRM frame/context on this page.", "warning");
+                    console.error("[Form Workbench] Could not access the CRM context.", e);
+                    FormWorkbench.UI.ShowNotification("Can't reach the form context on this page.", "warning");
                 },
                 WrongPageWarning: function () {
-                    CrmPowerPane.UI.ShowNotification("You need to open a record form to use this action.", "warning");
+                    FormWorkbench.UI.ShowNotification("Open a record form first to use this action.", "warning");
                 }
             },
             RegisterEvents: function () {
@@ -652,48 +639,98 @@
                     return $select;
                 };
 
-                $(".crm-power-pane-subgroup").bindFirst("click", function () {
-                    Content = CrmPowerPane.TargetFrame.GetContent();
-                    Xrm = CrmPowerPane.TargetFrame.GetXrm();
+                $(".fw-item").bindFirst("click", function () {
+                    Content = FormWorkbench.TargetFrame.GetContent();
+                    Xrm = FormWorkbench.TargetFrame.GetXrm();
                 });
 
-                $(document).on("click", "#crm-power-pane-button", function (e) {
-                    $(".crm-power-pane-sections").stop(true, true).slideToggle(CrmPowerPane.Constants.SlideTime);
+                var filterWorkbenchItems = function (rawQuery) {
+                    var query = String(rawQuery || "").trim().toLowerCase();
+                    $(".fw-section").each(function () {
+                        var $section = $(this);
+                        var matches = 0;
+                        $section.find(".fw-item").each(function () {
+                            var $item = $(this);
+                            var haystack = ($item.text() + " " + ($item.attr("data-keywords") || "")).toLowerCase();
+                            var hit = !query || haystack.indexOf(query) > -1;
+                            $item.toggleClass("fw-filtered", !hit);
+                            if (hit) {
+                                matches++;
+                            }
+                        });
+                        $section.toggleClass("fw-section-empty", matches === 0);
+                    });
+                    $("#fw-no-results").toggle(query.length > 0 && $(".fw-item:not(.fw-filtered)").length === 0);
+                };
+
+                var closeWorkbenchDock = function () {
+                    $(".fw-dock").stop(true, true).slideUp(FormWorkbench.Constants.SlideTime);
+                    $("#fw-search").val("");
+                    filterWorkbenchItems("");
+                };
+
+                $(document).on("click", "#fw-trigger", function (e) {
+                    var $dock = $(".fw-dock");
+                    $dock.stop(true, true).slideToggle(FormWorkbench.Constants.SlideTime, function () {
+                        if ($dock.is(":visible")) {
+                            $("#fw-search").trigger("focus");
+                        }
+                    });
                     e.stopPropagation();
                 });
 
                 // Hide the pane if it is already open and the user clicked somewhere else.
                 $(document).on("click", function () {
-                    $(".crm-power-pane-sections").delay(100).slideUp(CrmPowerPane.Constants.SlideTime);
+                    $(".fw-dock").delay(100).slideUp(FormWorkbench.Constants.SlideTime);
                 });
 
                 $(window).on("blur", function () {
-                    $(".crm-power-pane-sections").delay(100).slideUp(CrmPowerPane.Constants.SlideTime);
+                    $(".fw-dock").delay(100).slideUp(FormWorkbench.Constants.SlideTime);
                 });
 
-                $(".crm-power-pane-sections").click(function (e) {
+                $(".fw-dock").click(function (e) {
                     e.stopPropagation();
                 });
 
+                $("#fw-close").on("click", function (e) {
+                    e.stopPropagation();
+                    closeWorkbenchDock();
+                });
+
+                $("#fw-search").on("input", function () {
+                    filterWorkbenchItems(this.value);
+                }).on("keydown", function (e) {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        var $first = $(".fw-item:not(.fw-filtered):not(.fw-dim)").first();
+                        if ($first.length) {
+                            $first.trigger("click");
+                        }
+                    } else if (e.key === "Escape") {
+                        e.stopPropagation();
+                        closeWorkbenchDock();
+                    }
+                });
+
                 // 点击遮罩层或按 Escape 关闭所有弹窗与面板
-                $("#crm-power-pane-popup-bg").on("click.powerpane", function () {
-                    CrmPowerPane.UI.CloseAllPopups();
+                $("#fw-popup-bg").on("click.formworkbench", function () {
+                    FormWorkbench.UI.CloseAllPopups();
                 });
 
-                $(document).on("keydown.powerpane", function (event) {
+                $(document).on("keydown.formworkbench", function (event) {
                     if (event.key === "Escape") {
-                        CrmPowerPane.UI.CloseAllPopups();
-                        $(".crm-power-pane-sections").slideUp(CrmPowerPane.Constants.SlideTime);
+                        FormWorkbench.UI.CloseAllPopups();
+                        closeWorkbenchDock();
                     }
                 });
 
-                document.addEventListener("crm-power-pane:visibility", function (ev) {
+                document.addEventListener("form-workbench:visibility", function (ev) {
                     if (ev && ev.detail) {
-                        CrmPowerPane.UI.ApplyVisibilityPreferences(ev.detail);
+                        FormWorkbench.UI.ApplyVisibilityPreferences(ev.detail);
                     }
                 });
 
-                $("#entity-name").click(function () {
+                $("#fw-action-entity-name").click(function () {
                     try {
                         var entityName = Xrm.Page.data.entity.getEntityName();
                         var values = [
@@ -711,52 +748,52 @@
                             });
                         }
 
-                        CrmPowerPane.UI.BuildOutputPopup(
-                            "Entity info",
-                            "Entity schema name of current record.",
+                        FormWorkbench.UI.BuildOutputPopup(
+                            "Entity details",
+                            "Logical name and type code of the current entity.",
                             values
                         );
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#record-id").click(function () {
+                $("#fw-action-record-id").click(function () {
                     try {
-                        CrmPowerPane.UI.BuildOutputPopup(
-                            "Record id",
-                            "Guid of current record.",
+                        FormWorkbench.UI.BuildOutputPopup(
+                            "Record ID",
+                            "Primary key (GUID) of the current record.",
                             [{
-                                label: "Record Id",
+                                label: "Record GUID",
                                 value: Xrm.Page.data.entity.getId()
                             }]
                         );
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#record-url").click(function () {
+                $("#fw-action-record-url").click(function () {
                     try {
                         var params = [_getClientUrl() + "/main.aspx"];
                         params.push("?etn=" + encodeURIComponent(Xrm.Page.data.entity.getEntityName()));
                         params.push("&id=" + encodeURIComponent(Xrm.Page.data.entity.getId()));
                         params.push("&pagetype=entityrecord");
 
-                        CrmPowerPane.UI.BuildOutputPopup(
-                            "Record url",
-                            "Url of current record.",
+                        FormWorkbench.UI.BuildOutputPopup(
+                            "Record URL",
+                            "Direct link to the current record.",
                             [{
                                 label: "Record Url",
                                 value: params.join("")
                             }]
                         );
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#record-properties").click(function () {
+                $("#fw-action-record-properties").click(function () {
                     try {
                         var id = Xrm.Page.data.entity.getId();
                         var etc = _getObjectTypeCode();
@@ -779,22 +816,22 @@
                             }
                         }
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#go-to-record").click(function () {
+                $("#fw-action-go-to-record").click(function () {
                     try {
-                        CrmPowerPane.UI.BuildInputPopup(
-                            "Go to record",
-                            "Redirects you to specific record by id.",
+                        FormWorkbench.UI.BuildInputPopup(
+                            "Open record by ID",
+                            "Navigate to a record using its entity logical name and GUID.",
                             [
                                 {
-                                    label: "Entity Schema Name",
+                                    label: "Entity logical name",
                                     name: "entityname"
                                 },
                                 {
-                                    label: "Record Id",
+                                    label: "Record GUID",
                                     name: "recordid"
                                 }
                             ],
@@ -808,19 +845,19 @@
                                         linkProps.push("&pagetype=entityrecord");
                                         window.open(linkProps.join(""), "_blank", "noopener,noreferrer");
                                     } else {
-                                        CrmPowerPane.UI.ShowNotification("Entity name and record guid are required. Please fill them and try again.", "warning");
+                                        FormWorkbench.UI.ShowNotification("Enter both the entity logical name and the record GUID.", "warning");
                                     }
                                 } catch (err) {
-                                    CrmPowerPane.UI.ShowNotification("An error occurred while redirecting to specified record.", "error");
+                                    FormWorkbench.UI.ShowNotification("Could not build the record link.", "error");
                                 }
                             }
                         );
                     } catch (e) {
-                        CrmPowerPane.UI.ShowNotification("An error occurred while redirecting to specified record.", "error");
+                        FormWorkbench.UI.ShowNotification("Could not build the record link.", "error");
                     }
                 });
 
-                $("#user-info").click(function () {
+                $("#fw-action-user-info").click(function () {
                     try {
                         var userContext = (Xrm && Xrm.Utility && Xrm.Utility.getGlobalContext)
                             ? Xrm.Utility.getGlobalContext().userSettings
@@ -899,40 +936,40 @@
                             var teams = results[1];
                             var fields = [
                                 { label: "User name", value: userName },
-                                { label: "User id", value: userId }
+                                { label: "User ID", value: userId }
                             ];
                             if (roles !== null) {
-                                fields.push({ label: "User Roles", value: roles });
+                                fields.push({ label: "Roles", value: roles });
                             }
                             if (teams !== null) {
-                                fields.push({ label: "User Teams", value: teams });
+                                fields.push({ label: "Teams", value: teams });
                             }
 
                             var desc = (roles === null || teams === null)
-                                ? "Current user information (roles/teams query unavailable)."
-                                : "Current user information";
+                                ? "Signed-in user details (roles and teams could not be loaded)."
+                                : "Signed-in user, roles and teams.";
 
-                            CrmPowerPane.UI.BuildOutputPopup("User Info", desc, fields);
+                            FormWorkbench.UI.BuildOutputPopup("Current user", desc, fields);
                         });
                     } catch (e) {
-                        CrmPowerPane.UI.ShowNotification("An error occurred while getting the user information.", "error");
+                        FormWorkbench.UI.ShowNotification("Could not load user information.", "error");
                     }
                 });
 
-                $("#enable-all-fields").click(function () {
+                $("#fw-action-enable-all-fields").click(function () {
                     try {
                         Xrm.Page.ui.controls.forEach(function (c) {
                             try {
                                 c.setDisabled(false);
                             } catch (e) { }
                         });
-                        CrmPowerPane.UI.ShowNotification("All fields are enabled.");
+                        FormWorkbench.UI.ShowNotification("All fields unlocked.");
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#show-all-fields").click(function () {
+                $("#fw-action-show-all-fields").click(function () {
                     try {
                         Xrm.Page.ui.controls.forEach(function (c) {
                             try {
@@ -958,13 +995,13 @@
                             } catch (e) { }
                         });
 
-                        CrmPowerPane.UI.ShowNotification("Visibility of all fields updated to visible.");
+                        FormWorkbench.UI.ShowNotification("All fields, tabs and sections are now visible.");
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#disable-field-requirement").click(function () {
+                $("#fw-action-disable-field-requirement").click(function () {
                     try {
                         Xrm.Page.ui.controls.forEach(function (c) {
                             try {
@@ -973,13 +1010,13 @@
                                 }
                             } catch (e) { }
                         });
-                        CrmPowerPane.UI.ShowNotification("Required level of all fields updated to none.");
+                        FormWorkbench.UI.ShowNotification("Required level cleared on all fields.");
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#schema-names").click(function () {
+                $("#fw-action-schema-names").click(function () {
                     try {
                         var updateStatus;
                         Xrm.Page.ui.controls.forEach(function (a) {
@@ -998,17 +1035,17 @@
                             } catch (e) { }
                         });
                         if (updateStatus === "update") {
-                            CrmPowerPane.UI.ShowNotification("All labels updated to schema name.");
+                            FormWorkbench.UI.ShowNotification("Labels replaced with schema names.");
                         } else if (updateStatus === "rollback") {
-                            CrmPowerPane.UI.ShowNotification("Schema name updates rolled back.");
+                            FormWorkbench.UI.ShowNotification("Original labels restored.");
                         }
                         updateStatus = null;
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#schema-names-as-desc").click(function () {
+                $("#fw-action-schema-names-as-desc").click(function () {
                     try {
                         var responsibleControls = ["standard", "optionset", "lookup"];
                         Xrm.Page.ui.controls.forEach(function (control) {
@@ -1018,31 +1055,31 @@
                                 var $label = _getLabelElement(attributeLogicalName);
                                 if ($label) {
                                     $label.attr("title", attributeLogicalName);
-                                    $label.off("click.powerpane").on("click.powerpane", function () {
-                                        CrmPowerPane.Utils.CopyText(
+                                    $label.off("click.formworkbench").on("click.formworkbench", function () {
+                                        FormWorkbench.Utils.CopyText(
                                             attributeLogicalName,
                                             attributeLabel,
                                             function () {
-                                                CrmPowerPane.UI.ShowNotification(
-                                                    "Copied <b>\"" + CrmPowerPane.Utils.EscapeHtml(attributeLogicalName) + "\"</b> to clipboard.",
+                                                FormWorkbench.UI.ShowNotification(
+                                                    "Copied <b>\"" + FormWorkbench.Utils.EscapeHtml(attributeLogicalName) + "\"</b> to clipboard.",
                                                     "success"
                                                 );
                                             },
                                             function () {
-                                                CrmPowerPane.UI.ShowNotification("Copying failed. Please copy it yourself.", "error");
+                                                FormWorkbench.UI.ShowNotification("Clipboard unavailable. Copy the text manually.", "error");
                                             }
                                         );
                                     });
                                 }
                             }
                         });
-                        CrmPowerPane.UI.ShowNotification("Schema name mode is activated for descriptions. You can copy it with label click.");
+                        FormWorkbench.UI.ShowNotification("Click-to-copy enabled: click any field label to copy its schema name.");
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#schema-names-in-brackets").click(function () {
+                $("#fw-action-schema-names-in-brackets").click(function () {
                     try {
                         var updateStatus;
                         Xrm.Page.ui.controls.forEach(function (a) {
@@ -1062,31 +1099,31 @@
                             } catch (e) { }
                         });
                         if (updateStatus === "update") {
-                            CrmPowerPane.UI.ShowNotification("Added schema names in brackets.");
+                            FormWorkbench.UI.ShowNotification("Schema names appended in brackets.");
                         } else if (updateStatus === "rollback") {
-                            CrmPowerPane.UI.ShowNotification("Removed schema names in brackets.");
+                            FormWorkbench.UI.ShowNotification("Bracketed schema names removed.");
                         }
                         updateStatus = null;
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#refresh-form").click(function () {
+                $("#fw-action-refresh-form").click(function () {
                     try {
                         Xrm.Page.data.refresh();
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#toggle-lookup-links").click(function () {
+                $("#fw-action-toggle-lookup-links").click(function () {
                     try {
                         if (!Content || !Content.$ || !Xrm || !Xrm.Page || !Xrm.Page.ui) {
-                            CrmPowerPane.Errors.WrongPageWarning();
+                            FormWorkbench.Errors.WrongPageWarning();
                             return;
                         }
-                        var $existingLinks = Content.$(".crm-power-pane-lookup-link");
+                        var $existingLinks = Content.$(".fw-lookup-link");
                         if ($existingLinks.length !== 0) {
                             $existingLinks.remove();
                             return;
@@ -1095,8 +1132,8 @@
                             try {
                                 if (control.getControlType && control.getControlType() === "lookup") {
                                     var linkId = control.getName() + "-lookup-link";
-                                    var externalIcon = '<svg class="crm-power-pane-external-icon" viewBox="0 0 32 32" width="16" height="16" fill="none" stroke="currentcolor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M14 9 L3 9 3 29 23 29 23 18 M18 4 L28 4 28 14 M28 4 L14 18" /></svg>';
-                                    var $openInNewWindowLink = $('<a class="crm-power-pane-lookup-link" title="Open this record in a new window" style="cursor: pointer;margin-left: 5px">' + externalIcon + "</a>")
+                                    var externalIcon = '<svg class="fw-external-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4"/></svg>';
+                                    var $openInNewWindowLink = $('<a class="fw-lookup-link" title="Open this record in a new window" style="cursor:pointer;margin-left:5px;display:inline-flex;align-items:center;vertical-align:middle;color:#4f46e5">' + externalIcon + "</a>")
                                         .attr("id", linkId);
                                     var $container = _getAttributeContainer(control.getName());
                                     if (!$container.length) {
@@ -1108,7 +1145,7 @@
                                         try {
                                             var val = control.getAttribute().getValue();
                                             if (!val || !val.length) {
-                                                CrmPowerPane.UI.ShowNotification("Lookup field is empty.", "warning");
+                                                FormWorkbench.UI.ShowNotification("Lookup field is empty.", "warning");
                                                 return;
                                             }
                                             var attribute = val[0];
@@ -1123,20 +1160,20 @@
                             } catch (e) { }
                         });
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#refresh-ribbon").click(function () {
+                $("#fw-action-refresh-ribbon").click(function () {
                     try {
                         Xrm.Page.ui.refreshRibbon();
-                        CrmPowerPane.UI.ShowNotification("Ribbon refreshing.");
+                        FormWorkbench.UI.ShowNotification("Ribbon refresh requested.");
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#show-optionset-values").click(function () {
+                $("#fw-action-show-optionset-values").click(function () {
                     try {
                         var changedOrReverted = null;
                         Xrm.Page.ui.controls.forEach(function (control) {
@@ -1166,26 +1203,26 @@
                         });
 
                         if (changedOrReverted === "changed") {
-                            CrmPowerPane.UI.ShowNotification("Added value property to the option labels for all optionset. Like that <b>#value#</b>");
+                            FormWorkbench.UI.ShowNotification("Choice values prefixed on all option sets, e.g. <b>#value#</b>.");
                         } else if (changedOrReverted === "reverted") {
-                            CrmPowerPane.UI.ShowNotification("Removed value property from the option labels for all optionset.", "error");
+                            FormWorkbench.UI.ShowNotification("Choice value prefixes removed.", "info");
                         } else {
-                            CrmPowerPane.UI.ShowNotification("No optionset dropdowns found on the form.", "warning");
+                            FormWorkbench.UI.ShowNotification("No choice (option set) dropdowns found on this form.", "warning");
                         }
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#crm-diagnostics").click(function () {
+                $("#fw-action-crm-diagnostics").click(function () {
                     try {
                         window.open(_getClientUrl() + "/tools/diagnostics/diag.aspx", "_blank", "noopener,noreferrer");
                     } catch (e) {
-                        CrmPowerPane.UI.ShowNotification("Unable to open CRM Diagnostics on this page.", "warning");
+                        FormWorkbench.UI.ShowNotification("Could not open the diagnostics page from here.", "warning");
                     }
                 });
 
-                $("#mobile-client").click(function () {
+                $("#fw-action-mobile-client").click(function () {
                     try {
                         var url = _getClientUrl();
                         var orgName = (Xrm && Xrm.Page && Xrm.Page.context && Xrm.Page.context.getOrgUniqueName)
@@ -1197,28 +1234,28 @@
                             "noopener,noreferrer"
                         );
                     } catch (e) {
-                        CrmPowerPane.UI.ShowNotification("Unable to open Mobile Client on this page.", "warning");
+                        FormWorkbench.UI.ShowNotification("Could not open the mobile client from here.", "warning");
                     }
                 });
 
-                $("#performance-center").click(function () {
+                $("#fw-action-performance-center").click(function () {
                     try {
                         var performanceCenter = (typeof Mscrm !== "undefined" && Mscrm && Mscrm.Performance)
                             ? Mscrm.Performance.PerformanceCenter
                             : (Content && Content.Mscrm && Content.Mscrm.Performance ? Content.Mscrm.Performance.PerformanceCenter : null);
 
                         if (!performanceCenter || typeof performanceCenter.get_instance !== "function") {
-                            CrmPowerPane.UI.ShowNotification("Performance Center is not available in this client.", "warning");
+                            FormWorkbench.UI.ShowNotification("Performance Center isn't available in this client.", "warning");
                             return;
                         }
 
                         performanceCenter.get_instance().TogglePerformanceResultsVisibility();
                     } catch (e) {
-                        CrmPowerPane.UI.ShowNotification("Performance Center is not available in this client.", "warning");
+                        FormWorkbench.UI.ShowNotification("Performance Center isn't available in this client.", "warning");
                     }
                 });
 
-                $("#show-dirty-fields").click(function () {
+                $("#fw-action-show-dirty-fields").click(function () {
                     try {
                         Xrm.Page.ui.controls.forEach(function (control) {
                             var attr = (control && control.getAttribute) ? control.getAttribute() : undefined;
@@ -1227,33 +1264,33 @@
                                 _getAttributeContainer(name).css("background", "#FFFF00");
                             }
                         });
-                        CrmPowerPane.UI.ShowNotification("Dirty fields were highlighted.");
+                        FormWorkbench.UI.ShowNotification("Modified fields highlighted.");
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#clear-all-notifications").click(function () {
+                $("#fw-action-clear-all-notifications").click(function () {
                     try {
                         Xrm.Page.ui.controls.forEach(function (c) {
                             try {
                                 c.clearNotification();
                             } catch (e) { }
                         });
-                        CrmPowerPane.UI.ShowNotification("Notifications of all fields have been cleared.");
+                        FormWorkbench.UI.ShowNotification("All field notifications cleared.");
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#open-entity-editor").click(function () {
+                $("#fw-action-open-entity-editor").click(function () {
                     try {
-                        CrmPowerPane.UI.BuildInputPopup(
+                        FormWorkbench.UI.BuildInputPopup(
                             "Open entity editor",
-                            "Opens entity editor according the specified entity.",
+                            "Opens the classic entity editor for the given entity (optional).",
                             [
                                 {
-                                    label: "Entity Schema Name (optional)",
+                                    label: "Entity logical name (optional)",
                                     name: "entityname",
                                     defaultValue: (Xrm && Xrm.Page
                                         && Xrm.Page.data
@@ -1275,24 +1312,24 @@
                                     var defaultSolutionId = "{FD140AAF-4DF4-11DD-BD17-0019B9312238}";
                                     window.open(_getClientUrl() + "/tools/solution/edit.aspx?id=" + defaultSolutionId + entityDetail, "_blank", "noopener,noreferrer");
                                 } catch (err) {
-                                    CrmPowerPane.UI.ShowNotification("An error occurred while redirecting to entity editor.", "error");
+                                    FormWorkbench.UI.ShowNotification("Could not open the entity editor.", "error");
                                 }
                             }
                         );
                     } catch (e) {
-                        CrmPowerPane.UI.ShowNotification("An error occurred while redirecting to entity editor.", "error");
+                        FormWorkbench.UI.ShowNotification("Could not open the entity editor.", "error");
                     }
                 });
 
-                $("#show-field-value").click(function () {
+                $("#fw-action-show-field-value").click(function () {
                     try {
                         if (Xrm.Page.ui.getFormType() !== 0) {
-                            CrmPowerPane.UI.BuildInputPopup(
-                                "Show Field Value",
-                                "Shows the field value on the form.",
+                            FormWorkbench.UI.BuildInputPopup(
+                                "Peek field value",
+                                "Read the value and control type of any field on the form.",
                                 [
                                     {
-                                        label: "Field Schema Name",
+                                        label: "Field logical name",
                                         name: "fieldname"
                                     }
                                 ],
@@ -1351,47 +1388,47 @@
                                         }
 
                                         if (outputParams) {
-                                            popupObj.Description = "Control type of <b>"
-                                                + CrmPowerPane.Utils.EscapeHtml(control.getLabel())
-                                                + "(" + CrmPowerPane.Utils.EscapeHtml(fieldName) + ")</b> is "
-                                                + CrmPowerPane.Utils.EscapeHtml(controlType) + ". The values are below.";
+                                            popupObj.Description = "Control <b>"
+                                                + FormWorkbench.Utils.EscapeHtml(control.getLabel())
+                                                + " (" + FormWorkbench.Utils.EscapeHtml(fieldName) + ")</b> has type "
+                                                + FormWorkbench.Utils.EscapeHtml(controlType) + ". Current values:";
                                             popupObj.Parameters = outputParams;
                                             popupObj.ShowData();
                                         } else {
-                                            CrmPowerPane.UI.CloseAllPopups();
-                                            CrmPowerPane.UI.ShowNotification("The field was not found or its control type is not recognized.", "warning");
+                                            FormWorkbench.UI.CloseAllPopups();
+                                            FormWorkbench.UI.ShowNotification("Field not found, or its control type isn't supported.", "warning");
                                         }
                                     } catch (err) {
-                                        CrmPowerPane.UI.CloseAllPopups();
-                                        CrmPowerPane.UI.ShowNotification("An error occurred while reading the field value.", "error");
+                                        FormWorkbench.UI.CloseAllPopups();
+                                        FormWorkbench.UI.ShowNotification("Could not read the field value.", "error");
                                     }
                                 },
                                 true
                             );
                         }
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#find-field-in-form").click(function () {
+                $("#fw-action-find-field-in-form").click(function () {
                     try {
                         if (Xrm.Page.ui.getFormType() !== 0) {
-                            CrmPowerPane.UI.BuildInputPopup(
-                                "Find Field On Form",
-                                "Finds and focuses specified field.",
+                            FormWorkbench.UI.BuildInputPopup(
+                                "Find field on form",
+                                "Locate and focus a field by its logical name.",
                                 [
                                     {
-                                        label: "Field Schema Name",
+                                        label: "Field logical name",
                                         name: "fieldname"
                                     }
                                 ],
                                 function (popupObj) {
                                     try {
                                         var fieldName = popupObj.Parameters.fieldname.value ? popupObj.Parameters.fieldname.value.trim() : "";
-                                        var escapedName = CrmPowerPane.Utils.EscapeHtml(fieldName);
+                                        var escapedName = FormWorkbench.Utils.EscapeHtml(fieldName);
                                         if (!fieldName) {
-                                            CrmPowerPane.UI.ShowNotification("Please enter a field schema name.", "warning");
+                                            FormWorkbench.UI.ShowNotification("Enter a field logical name.", "warning");
                                             return;
                                         }
                                         var control = Xrm.Page.getControl(fieldName);
@@ -1402,23 +1439,23 @@
                                                 control.setVisible(true);
                                             }
                                             control.setFocus();
-                                            CrmPowerPane.UI.ShowNotification("Focused on the <b>" + escapedName + "</b> field. " + hiddenMessage);
+                                            FormWorkbench.UI.ShowNotification("Focused on <b>" + escapedName + "</b>. " + hiddenMessage);
                                             _getAttributeContainer(control.getName()).css("background", "#FFFF00");
                                         } else {
-                                            CrmPowerPane.UI.ShowNotification("<b>" + escapedName + "</b> field could not be found.", "warning");
+                                            FormWorkbench.UI.ShowNotification("Field <b>" + escapedName + "</b> was not found.", "warning");
                                         }
                                     } catch (err) {
-                                        CrmPowerPane.UI.ShowNotification("An error occurred while locating the field.", "error");
+                                        FormWorkbench.UI.ShowNotification("Could not locate the field.", "error");
                                     }
                                 }
                             );
                         }
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $("#clone-record").click(function () {
+                $("#fw-action-clone-record").click(function () {
                     try {
                         var excludedFields = ["createdon", "createdby", "modifiedon", "modifiedby", "ownerid"];
                         var collectedFields = [];
@@ -1464,25 +1501,25 @@
 
                         window.open(createUrl, "_blank", "location=no,menubar=no,status=no,toolbar=no,noopener,noreferrer");
                     } catch (e) {
-                        CrmPowerPane.Errors.WrongPageWarning();
+                        FormWorkbench.Errors.WrongPageWarning();
                     }
                 });
 
-                $(".crm-power-pane-subgroup").click(function () {
-                    $(".crm-power-pane-sections").slideUp(CrmPowerPane.Constants.SlideTime);
+                $(".fw-item").click(function () {
+                    closeWorkbenchDock();
                 });
 
-                $("#crm-power-pane").on("click", ".crm-power-pane-copy", function () {
+                $("#fw-root").on("click", ".fw-copy", function () {
                     var $copyBtn = $(this);
-                    $(".crm-power-pane-copy").removeClass("crm-power-pane-copied").text("Copy it!");
+                    $(".fw-copy").removeClass("fw-copied").text("Copy");
                     var $input = $copyBtn.parent().find("input");
                     var textVal = $input.val();
                     $input.trigger("select");
-                    CrmPowerPane.Utils.CopyText(
+                    FormWorkbench.Utils.CopyText(
                         textVal,
                         null,
                         function () {
-                            $copyBtn.addClass("crm-power-pane-copied").text("Copied to clipboard!");
+                            $copyBtn.addClass("fw-copied").text("Copied");
                         },
                         function () {
                             $copyBtn.text("Copy failed");
@@ -1490,62 +1527,67 @@
                     );
                 });
 
-                $("#crm-power-pane-popup-cancel").click(function () {
-                    $("#crm-power-pane-popup").fadeOut(CrmPowerPane.Constants.SlideTime);
-                    $("#crm-power-pane-popup-bg").fadeOut(CrmPowerPane.Constants.SlideTime);
+                $("#fw-popup-cancel").click(function () {
+                    $("#fw-popup").fadeOut(FormWorkbench.Constants.SlideTime);
+                    $("#fw-popup-bg").fadeOut(FormWorkbench.Constants.SlideTime);
                 });
 
-                $("#crm-power-pane-popup-cancel-solutions, #crm-power-pane-popup-ok-solutions").click(function () {
-                    $("#crm-power-pane-solutions-popup").fadeOut(CrmPowerPane.Constants.SlideTime);
-                    $("#crm-power-pane-popup-bg").fadeOut(CrmPowerPane.Constants.SlideTime);
+                $("#fw-popup-cancel-solutions, #fw-popup-ok-solutions").click(function () {
+                    $("#fw-solutions-popup").fadeOut(FormWorkbench.Constants.SlideTime);
+                    $("#fw-popup-bg").fadeOut(FormWorkbench.Constants.SlideTime);
                 });
 
-                $("#fetch-xml").click(function () {
-                    var $popupBg = $("#crm-power-pane-popup-bg");
-                    $popupBg.fadeIn(CrmPowerPane.Constants.SlideTime);
-                    var $fetchPopup = $("#crm-power-pane-fetchxml-popup");
-                    $fetchPopup.fadeIn(CrmPowerPane.Constants.SlideTime);
-
-                    var activeTabClass = "dynamics-crm-power-pane-active-tab";
-                    $("#crm-power-pane-fetchxml-popup-container ul li").removeClass(activeTabClass).first().addClass(activeTabClass);
-                    $(".crm-power-pane-fetchxml-tab").hide().first().show();
+                $("#fw-solutions-popup").on("input", ".fw-table-filter input", function () {
+                    var query = String(this.value || "").trim().toLowerCase();
+                    $("#fw-solutions-popup tbody tr").each(function () {
+                        var rowText = $(this).text().toLowerCase();
+                        $(this).toggle(!query || rowText.indexOf(query) > -1);
+                    });
                 });
 
-                $("#crm-power-pane-fetchxml-popup-container ul li").click(function () {
-                    var activeClass = "dynamics-crm-power-pane-active-tab";
-                    $("#crm-power-pane-fetchxml-popup-container ul li").removeClass(activeClass);
-                    $(this).addClass(activeClass);
-                    var $tabs = $(".crm-power-pane-fetchxml-tab");
-                    $tabs.hide();
-                    $tabs.eq($(this).index()).show();
+                var activateFetchXmlTab = function (index) {
+                    $("#fw-fetchxml-tabs .fw-tab").removeClass("fw-tab-active").eq(index).addClass("fw-tab-active");
+                    $("#fw-fetchxml-tabs .fw-fetchxml-tab").hide().eq(index).show();
+                };
+
+                var closeFetchXmlPopup = function () {
+                    $("#fw-fetchxml-popup").fadeOut(FormWorkbench.Constants.SlideTime);
+                    $("#fw-popup-bg").fadeOut(FormWorkbench.Constants.SlideTime);
+                };
+
+                $("#fw-action-fetch-xml").click(function () {
+                    $("#fw-popup-bg").fadeIn(FormWorkbench.Constants.SlideTime);
+                    $("#fw-fetchxml-popup").fadeIn(FormWorkbench.Constants.SlideTime);
+                    activateFetchXmlTab(0);
                 });
 
-                $("#crm-power-pane-popup-cancel-fetch").click(function () {
-                    $("#crm-power-pane-fetchxml-popup").fadeOut(CrmPowerPane.Constants.SlideTime);
-                    $("#crm-power-pane-popup-bg").fadeOut(CrmPowerPane.Constants.SlideTime);
+                $("#fw-fetchxml-tabs .fw-tab").click(function () {
+                    activateFetchXmlTab($(this).index());
                 });
 
-                $("#crm-power-pane-popup-ok-fetch").click(function () {
-                    var xml = $("#crm-power-pane-tab1 textarea").val();
+                $("#fw-popup-cancel-fetch, #fw-fetchxml-close").click(closeFetchXmlPopup);
+
+                $("#fw-popup-ok-fetch").click(function () {
+                    var xml = $("#fw-fetchxml-tab-input textarea").val();
                     if (!xml || xml.trim() === "") {
                         return;
                     }
 
-                    var $resultArea = $("#crm-power-pane-fetchxml-result-area");
+                    var $resultArea = $("#fw-fetchxml-result");
                     var showResult = function (text, isError) {
                         $resultArea.val(text);
-                        $resultArea.css("color", isError ? "red" : "#000000");
-                        $("#crm-power-pane-fetchxml-popup-container ul li").eq($resultArea.parent().index()).trigger("click");
+                        $resultArea.css("color", isError ? "#fca5a5" : "#e2e8f0");
+                        activateFetchXmlTab(1);
                     };
 
                     $resultArea.val("");
-                    $resultArea.css("color", "#000000");
+                    $resultArea.css("color", "#e2e8f0");
 
                     var clientUrl;
                     try {
                         clientUrl = _getClientUrl();
                     } catch (e) {
-                        showResult("Unable to determine Dynamics client URL on this page.", true);
+                        showResult("Couldn't determine the organization URL on this page.", true);
                         return;
                     }
 
@@ -1601,7 +1643,7 @@
                             + '<b:KeyValuePairOfstringanyType>'
                             + '<c:key>Query</c:key>'
                             + '<c:value i:type="b:FetchExpression"><b:Query>'
-                            + CrmPowerPane.Utils.EscapeXml(xml)
+                            + FormWorkbench.Utils.EscapeXml(xml)
                             + "</b:Query></c:value>"
                             + "</b:KeyValuePairOfstringanyType>"
                             + "</b:Parameters>"
@@ -1623,13 +1665,13 @@
                                 if (!resp.ok) {
                                     throw new Error(resp.status + " " + resp.statusText + "\n" + text);
                                 }
-                                return CrmPowerPane.Utils.PrettifyXml(text);
+                                return FormWorkbench.Utils.PrettifyXml(text);
                             });
                         });
                     };
 
                     // 现代 UCI 环境优先 Web API，若失败回退传统 SOAP（CRM 8.2 本地部署支持）
-                    if (CrmPowerPane.TargetFrame.GetApplicationType() === CrmPowerPane.ApplicationType.Dynamics365) {
+                    if (FormWorkbench.TargetFrame.GetApplicationType() === FormWorkbench.ApplicationType.Dynamics365) {
                         executeViaWebApi()
                             .then(function (formatted) {
                                 showResult(formatted, false);
@@ -1668,22 +1710,22 @@
                     }
                 });
 
-                $("#solutions").click(function () {
+                $("#fw-action-solutions").click(function () {
                     try {
                         window.open(_getClientUrl() + "/tools/Solution/home_solution.aspx?etc=7100", "_blank", "noopener,noreferrer");
                     } catch (e) {
-                        CrmPowerPane.UI.ShowNotification("Unable to open Solutions page.", "warning");
+                        FormWorkbench.UI.ShowNotification("Could not open the solutions page.", "warning");
                     }
                 });
 
-                $("#go-to-create-form").click(function () {
+                $("#fw-action-go-to-create-form").click(function () {
                     try {
-                        CrmPowerPane.UI.BuildInputPopup(
-                            "Go to create form",
-                            "Redirects you to create form of specified entity.",
+                        FormWorkbench.UI.BuildInputPopup(
+                            "Open create form",
+                            "Open a blank create form for an entity.",
                             [
                                 {
-                                    label: "Entity Schema Name",
+                                    label: "Entity logical name",
                                     name: "entityname"
                                 }
                             ],
@@ -1697,23 +1739,22 @@
                                         linkProps.push("&pagetype=entityrecord");
                                         window.open(linkProps.join(""), "_blank", "noopener,noreferrer");
                                     } else {
-                                        CrmPowerPane.UI.ShowNotification("Entity name is required. Please fill it and try again.", "warning");
+                                        FormWorkbench.UI.ShowNotification("Enter an entity logical name.", "warning");
                                     }
                                 } catch (err) {
-                                    CrmPowerPane.UI.ShowNotification("An error occurred while redirecting to specified create form.", "error");
+                                    FormWorkbench.UI.ShowNotification("Could not build the create-form link.", "error");
                                 }
                             }
                         );
                     } catch (e) {
-                        CrmPowerPane.UI.ShowNotification("An error occurred while redirecting to specified create form.", "error");
+                        FormWorkbench.UI.ShowNotification("Could not build the create-form link.", "error");
                     }
                 });
             }
         };
 
-        CrmPowerPane.UI.SetButtonBackgrounds();
-        CrmPowerPane.UI.ApplyVisibilityPreferences();
-        CrmPowerPane.RegisterjQueryExtensions();
-        CrmPowerPane.RegisterEvents();
+        FormWorkbench.UI.ApplyVisibilityPreferences();
+        FormWorkbench.RegisterjQueryExtensions();
+        FormWorkbench.RegisterEvents();
     });
 })(window.jQuery || window.$);

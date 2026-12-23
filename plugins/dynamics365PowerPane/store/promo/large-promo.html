@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 1400px; height: 560px; overflow: hidden; }
+  body {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 48px;
+    padding: 0 84px;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    color: #f8fafc;
+    background:
+      radial-gradient(900px 520px at 96% 0%, rgba(6, 182, 212, 0.32), transparent 62%),
+      radial-gradient(900px 620px at 0% 100%, rgba(99, 102, 241, 0.5), transparent 64%),
+      linear-gradient(150deg, #0b1220 0%, #101a33 100%);
+  }
+  .glow { position: absolute; inset: 0; background-image: radial-gradient(rgba(148,163,184,.15) 1px, transparent 1px); background-size: 26px 26px; mask-image: linear-gradient(110deg, rgba(0,0,0,.65), transparent 68%); }
+  .left { position: relative; display: flex; align-items: center; gap: 38px; }
+  .logo { flex: 0 0 168px; width: 168px; height: 168px; filter: drop-shadow(0 26px 46px rgba(79,70,229,.55)); }
+  .kicker { font-size: 15px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #7dd3fc; }
+  h1 { margin: 10px 0 0; font-size: 68px; font-weight: 800; letter-spacing: -.03em; line-height: 1.02; }
+  p { margin: 18px 0 0; font-size: 21px; line-height: 1.45; color: #cbd5e1; max-width: 520px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; max-width: 560px; }
+  .chip { padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(125,211,252,.32); background: rgba(15,23,42,.55); color: #bae6fd; font-size: 15px; font-weight: 600; }
+  .panel {
+    position: relative;
+    width: 430px;
+    flex: 0 0 430px;
+    padding: 22px;
+    border-radius: 26px;
+    border: 1px solid rgba(148,163,184,.25);
+    background: linear-gradient(180deg, rgba(15,23,42,.92), rgba(11,18,32,.92));
+    box-shadow: 0 40px 90px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .panel-head { display: flex; align-items: center; gap: 14px; padding: 0 4px 16px; border-bottom: 1px solid rgba(148,163,184,.16); }
+  .panel-head .mini { width: 40px; height: 40px; }
+  .panel-head strong { display: block; font-size: 20px; letter-spacing: .01em; }
+  .panel-head small { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; letter-spacing: .14em; color: #7dd3fc; text-transform: uppercase; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 11px 6px; border-radius: 12px; }
+  .row + .row { margin-top: 4px; }
+  .row.hot { background: rgba(148,163,184,.12); }
+  .ico { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: 0 0 38px; border-radius: 11px; border: 1px solid rgba(129,140,248,.28); background: rgba(99,102,241,.18); color: #a5b4fc; }
+  .row.hot .ico { background: linear-gradient(135deg, #6366f1, #06b6d4); border-color: transparent; color: #fff; }
+  .row span.txt { font-size: 17px; font-weight: 600; color: #e2e8f0; }
+  .sec { margin: 10px 6px 4px; font-size: 12px; font-weight: 700; letter-spacing: .18em; color: #7dd3fc; text-transform: uppercase; }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="left">
+    <svg class="logo" viewBox="0 0 128 128">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#6366f1"/><stop offset="0.55" stop-color="#3b82f6"/><stop offset="1" stop-color="#06b6d4"/>
+        </linearGradient>
+      </defs>
+      <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#g)"/>
+      <rect x="28" y="30" width="72" height="12" rx="6" fill="#fff"/>
+      <rect x="28" y="52" width="48" height="12" rx="6" fill="#fff" opacity="0.82"/>
+      <rect x="28" y="74" width="60" height="12" rx="6" fill="#fff" opacity="0.82"/>
+      <rect x="82" y="74" width="18" height="12" rx="6" fill="#22d3ee"/>
+    </svg>
+    <div>
+      <div class="kicker">Dataverse · Dynamics 365</div>
+      <h1>Form Workbench</h1>
+      <p>The developer toolkit that lives inside your model-driven app forms. Inspect, unlock and navigate — without leaving the page.</p>
+      <div class="chips">
+        <span class="chip">FetchXML Runner</span>
+        <span class="chip">Schema Names</span>
+        <span class="chip">Field Tools</span>
+        <span class="chip">Quick Navigation</span>
+        <span class="chip">Click-to-Copy</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <svg class="mini" viewBox="0 0 128 128">
+        <defs>
+          <linearGradient id="g2" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#6366f1"/><stop offset="0.55" stop-color="#3b82f6"/><stop offset="1" stop-color="#06b6d4"/>
+          </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#g2)"/>
+        <rect x="28" y="30" width="72" height="12" rx="6" fill="#fff"/>
+        <rect x="28" y="52" width="48" height="12" rx="6" fill="#fff" opacity="0.82"/>
+        <rect x="28" y="74" width="60" height="12" rx="6" fill="#fff" opacity="0.82"/>
+        <rect x="82" y="74" width="18" height="12" rx="6" fill="#22d3ee"/>
+      </svg>
+      <div><strong>Form Workbench</strong><small>Record</small></div>
+    </div>
+    <div class="row hot">
+      <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5a4 4 0 005.6 0l2.7-2.7a4 4 0 00-5.7-5.6l-1.2 1.2"/><path d="M14 10.5a4 4 0 00-5.6 0l-2.7 2.7a4 4 0 005.7 5.6l1.2-1.2"/></svg></span>
+      <span class="txt">Record URL</span>
+    </div>
+    <div class="row">
+      <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H7a2 2 0 00-2 2v3M15 4h2a2 2 0 012 2v3M9 20H7a2 2 0 01-2-2v-3M15 20h2a2 2 0 002-2v-3"/><path d="M9.5 9.5h5M9.5 14.5h5M12 8v8"/></svg></span>
+      <span class="txt">Record ID</span>
+    </div>
+    <div class="row">
+      <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-4 5 4 5"/><path d="M16 7l4 5-4 5"/><path d="M13.5 5l-3 14"/></svg></span>
+      <span class="txt">FetchXML Runner</span>
+    </div>
+    <div class="sec">Form</div>
+    <div class="row">
+      <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-1.8"/></svg></span>
+      <span class="txt">Unlock All Fields</span>
+    </div>
+    <div class="row">
+      <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5l-7.5 7.5a2 2 0 01-2.8 0L4 14.3V4h10.3l5.7 5.7a2 2 0 010 2.8z"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/></svg></span>
+      <span class="txt">Schema Names as Label</span>
+    </div>
+  </div>
+</body>
+</html>

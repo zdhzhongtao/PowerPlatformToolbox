@@ -1,140 +1,263 @@
-<div id="crm-power-pane">
-   <div class="crm-power-pane-sections" tabindex="9999">
-        <div class="crm-power-pane-scrolling-container">
-            <ul class="crm-power-pane-section" id="user-actions">
-                    <li class="crm-power-pane-header">General</li>
-                    <li class="crm-power-pane-subgroup" id="user-info"><span><span class="icon user-info-icon"></span>User Info</span></li>
-                    <li class="crm-power-pane-subgroup" id="fetch-xml"><span><span class="icon fetch-xml-icon"></span>Execute Fetch Xml</span></li>
-                    
-            </ul>
-            <ul class="crm-power-pane-section" id="record-actions">
-                <li class="crm-power-pane-header">Record Actions</li>
-                <li class="crm-power-pane-subgroup" id="entity-name"><span><span class="icon entity-name-icon"></span>Entity Info</span></li>
-                <li class="crm-power-pane-subgroup" id="record-id"><span><span class="icon record-id-icon"></span>Record Id</span></li>
-                <li class="crm-power-pane-subgroup" id="record-url"><span><span class="icon record-url-icon"></span>Record Url</span></li>
-                <li class="crm-power-pane-subgroup" id="clone-record"><span><span class="icon clone-record"></span>Clone Record</span></li>
-                <li class="crm-power-pane-subgroup" id="record-properties"><span><span class="icon record-properties-icon"></span>Record Properties</span></li>
-            </ul>
-            <ul class="crm-power-pane-section" id="form-actions" style="margin-right:10px!important">
-                <li class="crm-power-pane-header">Form Actions</li>
-                <li class="crm-power-pane-subgroup" id="enable-all-fields"><span><span class="icon enable-all-fields-icon"></span>Enable All Fields</span></li>
-                <li class="crm-power-pane-subgroup" id="show-all-fields"><span><span class="icon show-all-fields-icon"></span>Show Hidden Fields</span></li>
-                <li class="crm-power-pane-subgroup" id="disable-field-requirement"><span><span class="icon disable-field-requirement-icon"></span>Disable Field Requirement</span></li>
-                <li class="crm-power-pane-subgroup" id="schema-names"><span><span class="icon schema-names-icon"></span>Schema Names as Label</span></li>
-                <li class="crm-power-pane-subgroup" id="schema-names-as-desc"><span><span class="icon schema-names-as-desc-icon"></span>Schema Name Copy Mode</span></li>
-                <li class="crm-power-pane-subgroup" id="schema-names-in-brackets"><span><span class="icon schema-names-in-brackets-icon"></span>Schema Names In Brackets</span></li>
-                <li class="crm-power-pane-subgroup" id="show-optionset-values"><span><span class="icon show-optionset-values-icon"></span>Show Optionset Values</span></li>
-            </ul>
-            <ul class="crm-power-pane-section" style="">
-                <li class="crm-power-pane-header"> </li>
-                <li class="crm-power-pane-subgroup" id="show-field-value"><span><span class="icon show-field-value-icon"></span>Show Field Value</span></li>
-                <li class="crm-power-pane-subgroup" id="find-field-in-form"><span><span class="icon find-field-in-form-icon"></span>Find Field In Form</span></li>
-                <li class="crm-power-pane-subgroup" id="show-dirty-fields"><span><span class="icon show-dirty-fields-icon"></span>Highlight Dirty Fields</span></li>
-                <li class="crm-power-pane-subgroup" id="clear-all-notifications"><span><span class="icon clear-all-notifications-icon"></span>Clear All Notifications</span></li>
-                <!--<li class="crm-power-pane-subgroup" id="show-auto-fill"><span><span class="icon auto-fill"></span>Form Auto Fill</span></li>-->
-                <li class="crm-power-pane-subgroup" id="refresh-ribbon"><span><span class="icon refresh-ribbon-icon"></span>Refresh Ribbon</span></li>
-                <li class="crm-power-pane-subgroup" id="refresh-form"><span><span class="icon refresh-form-icon"></span>Refresh Form</span></li>
-                <li class="crm-power-pane-subgroup" id="toggle-lookup-links"><span><span class="icon toggle-lookup-links-icon"></span>Toggle Lookup Links</span></li>
-            </ul>
-            <ul class="crm-power-pane-section" id="navigation-actions">
-                <li class="crm-power-pane-header">Navigations</li>
-                <li class="crm-power-pane-subgroup" id="go-to-record"><span><span class="icon go-to-record-icon"></span>Go to Record by Id</span></li>
-                <li class="crm-power-pane-subgroup" id="go-to-create-form"><span><span class="icon go-to-create-form"></span>Go to Create Form</span></li>
-                <li class="crm-power-pane-subgroup" id="open-entity-editor"><span><span class="icon entity-editor-icon"></span>Entity Editor</span></li>
-                <li class="crm-power-pane-subgroup" id="solutions"><span><span class="icon solutions-icon"></span>Solutions</span></li>
-                <li class="crm-power-pane-subgroup" id="crm-diagnostics"><span><span class="icon crm-diagnostics-icon"></span>Crm Diagnostics</span></li>
-                <li class="crm-power-pane-subgroup" id="performance-center"><span><span class="icon performance-center-icon"></span>Performance Center</span></li>
-                <li class="crm-power-pane-subgroup" id="mobile-client"><span><span class="icon mobile-icon"></span>Mobile Client</span></li>
-            </ul>                
-            <!--
-            <ul class="crm-power-pane-section" style="">
-                <li class="crm-power-pane-header"> </li>
-                <li class="crm-power-pane-subgroup" id="go-to-record"><span><span class="icon create-form"></span>Create Record</span></li>
-            </ul>
-            -->
+<div id="fw-root" class="fw-root">
+    <div class="fw-dock" role="dialog" aria-label="Form Workbench">
+        <div class="fw-dock-head">
+            <div class="fw-brand">
+                <span class="fw-brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 128 128" width="30" height="30" focusable="false">
+                        <defs>
+                            <linearGradient id="fwLogoGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+                                <stop offset="0" stop-color="#6366f1"/>
+                                <stop offset="0.55" stop-color="#3b82f6"/>
+                                <stop offset="1" stop-color="#06b6d4"/>
+                            </linearGradient>
+                        </defs>
+                        <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#fwLogoGrad)"/>
+                        <rect x="28" y="30" width="72" height="12" rx="6" fill="#ffffff"/>
+                        <rect x="28" y="52" width="48" height="12" rx="6" fill="#ffffff" opacity="0.82"/>
+                        <rect x="28" y="74" width="60" height="12" rx="6" fill="#ffffff" opacity="0.82"/>
+                        <rect x="82" y="74" width="18" height="12" rx="6" fill="#22d3ee"/>
+                    </svg>
+                </span>
+                <span class="fw-brand-copy">
+                    <strong>Form Workbench</strong>
+                    <small>Dataverse · Dynamics 365</small>
+                </span>
+            </div>
+            <div class="fw-search">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+                    <circle cx="11" cy="11" r="6.5"></circle>
+                    <path d="M16 16l4.5 4.5"></path>
+                </svg>
+                <input id="fw-search" type="search" placeholder="Filter actions…" autocomplete="off" spellcheck="false" aria-label="Filter actions"/>
+            </div>
+            <button type="button" class="fw-close" id="fw-close" title="Close (Esc)" aria-label="Close">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
+                    <path d="M6 6l12 12M18 6L6 18"></path>
+                </svg>
+            </button>
         </div>
-        <div id="crm-power-pane-notes" style="clear:both">
-            <a id="crm-power-pane-github" target="_blank" rel="noopener noreferrer" href="https://github.com/onurmenal/crm-power-pane/issues/new/choose"> <span></span> Provide Feedback</a>
-            <div id="crm-power-pane-note">Dynamics CRM Power Pane is not recommended for end-users or production use. The extension is developed for developers, testers and power users to ease development, unit and system testing efforts.</div>
+
+        <div class="fw-scroller">
+            <ul class="fw-section" id="fw-section-session">
+                <li class="fw-section-title">Session</li>
+                <li class="fw-item" id="fw-action-user-info" data-keywords="user info profile roles teams account whoami" title="Show the signed-in user, roles and teams">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="9" cy="8" r="3.2"></circle><path d="M3.5 19c.6-3 2.9-4.6 5.5-4.6s4.9 1.6 5.5 4.6"></path><path d="M16 11.2l1.9 1.9 3.3-3.8"></path></svg></span>
+                    <span class="fw-txt">User &amp; Roles</span>
+                </li>
+                <li class="fw-item" id="fw-action-fetch-xml" data-keywords="fetch xml query execute soap web api run" title="Run a FetchXML query and inspect the result">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 7l-4 5 4 5"></path><path d="M16 7l4 5-4 5"></path><path d="M13.5 5l-3 14"></path></svg></span>
+                    <span class="fw-txt">FetchXML Runner</span>
+                </li>
+            </ul>
+            <ul class="fw-section" id="fw-section-record">
+                <li class="fw-section-title">Record</li>
+                <li class="fw-item" id="fw-action-entity-name" data-keywords="entity name table logical type code etc schema" title="Show the entity logical name and type code">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg></span>
+                    <span class="fw-txt">Entity Details</span>
+                </li>
+                <li class="fw-item" id="fw-action-record-id" data-keywords="record id guid primary key copy" title="Show the GUID of the current record">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9 4H7a2 2 0 00-2 2v3M15 4h2a2 2 0 012 2v3M9 20H7a2 2 0 01-2-2v-3M15 20h2a2 2 0 002-2v-3"></path><path d="M9.5 9.5h5M9.5 14.5h5M12 8v8"></path></svg></span>
+                    <span class="fw-txt">Record ID</span>
+                </li>
+                <li class="fw-item" id="fw-action-record-url" data-keywords="record url link copy share" title="Build a direct link to the current record">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M10 13.5a4 4 0 005.6 0l2.7-2.7a4 4 0 00-5.7-5.6l-1.2 1.2"></path><path d="M14 10.5a4 4 0 00-5.6 0l-2.7 2.7a4 4 0 005.7 5.6l1.2-1.2"></path></svg></span>
+                    <span class="fw-txt">Record URL</span>
+                </li>
+                <li class="fw-item" id="fw-action-clone-record" data-keywords="clone copy duplicate new record prefill" title="Open a create form pre-filled with the current values">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="8" y="8" width="11" height="11" rx="2"></rect><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"></path><path d="M13.5 11v5M11 13.5h5"></path></svg></span>
+                    <span class="fw-txt">Clone Record</span>
+                </li>
+                <li class="fw-item" id="fw-action-record-properties" data-keywords="record properties metadata dialog" title="Open the classic record properties dialog">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h10M18 17h2"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="17" r="2"></circle></svg></span>
+                    <span class="fw-txt">Record Properties</span>
+                </li>
+            </ul>
+            <ul class="fw-section" id="fw-section-form">
+                <li class="fw-section-title">Form</li>
+                <li class="fw-item" id="fw-action-enable-all-fields" data-keywords="enable unlock readonly disabled all fields" title="Make every control on the form editable">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 017.5-1.8"></path><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"></circle></svg></span>
+                    <span class="fw-txt">Unlock All Fields</span>
+                </li>
+                <li class="fw-item" id="fw-action-show-all-fields" data-keywords="show reveal hidden visible tabs sections all fields" title="Reveal hidden fields, tabs and sections">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
+                    <span class="fw-txt">Reveal Hidden Fields</span>
+                </li>
+                <li class="fw-item" id="fw-action-disable-field-requirement" data-keywords="disable required requirement mandatory business rule" title="Clear the required level on every field">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 7v10M8.2 9l7.6 6M15.8 9l-7.6 6"></path><path d="M4.5 19.5l15-15"></path></svg></span>
+                    <span class="fw-txt">Clear Required Fields</span>
+                </li>
+                <li class="fw-item" id="fw-action-schema-names" data-keywords="schema names logical label toggle schema" title="Toggle field labels between display name and schema name">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M20 12.5l-7.5 7.5a2 2 0 01-2.8 0L4 14.3V4h10.3l5.7 5.7a2 2 0 010 2.8z"></path><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"></circle></svg></span>
+                    <span class="fw-txt">Schema Names as Label</span>
+                </li>
+                <li class="fw-item" id="fw-action-schema-names-as-desc" data-keywords="schema name copy mode click label clipboard description" title="Click any field label to copy its schema name">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 4l13 6.5-5.7 1.8L10.5 18z"></path><path d="M12.5 12.5L19 19"></path></svg></span>
+                    <span class="fw-txt">Click-Label Copy Mode</span>
+                </li>
+                <li class="fw-item" id="fw-action-schema-names-in-brackets" data-keywords="schema names brackets append logical" title="Append the schema name in brackets to each label">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 4H5v16h3M16 4h3v16h-3"></path><path d="M10 9h4M10 12h4M10 15h4"></path></svg></span>
+                    <span class="fw-txt">Schema Names in Brackets</span>
+                </li>
+                <li class="fw-item" id="fw-action-show-optionset-values" data-keywords="optionset choice option values dropdown prefix" title="Prefix choice options with their numeric value">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 7h12M8 12h12M8 17h8"></path><path d="M4 7l1 1 2-2M4 12l1 1 2-2M4 17l1 1 2-2"></path></svg></span>
+                    <span class="fw-txt">Show Choice Values</span>
+                </li>
+            </ul>
+            <ul class="fw-section" id="fw-section-inspect">
+                <li class="fw-section-title">Inspect</li>
+                <li class="fw-item" id="fw-action-show-field-value" data-keywords="show peek field value control attribute read" title="Read the value and control type of a field">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="5" rx="2"></rect><circle cx="14" cy="15" r="3"></circle><path d="M16.2 17.2L19.5 20.5"></path></svg></span>
+                    <span class="fw-txt">Peek Field Value</span>
+                </li>
+                <li class="fw-item" id="fw-action-find-field-in-form" data-keywords="find focus locate field form scroll highlight" title="Locate and focus a field by logical name">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="6.5"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"></circle></svg></span>
+                    <span class="fw-txt">Find Field</span>
+                </li>
+                <li class="fw-item" id="fw-action-show-dirty-fields" data-keywords="highlight dirty modified changed fields unsaved" title="Highlight fields that have been modified">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 19h14"></path><path d="M6.5 15.5l8.8-8.8a2 2 0 012.8 0l.7.7a2 2 0 010 2.8l-8.8 8.8H6.5z"></path><path d="M13.5 8.5l3.5 3.5"></path></svg></span>
+                    <span class="fw-txt">Highlight Dirty Fields</span>
+                </li>
+                <li class="fw-item" id="fw-action-clear-all-notifications" data-keywords="clear notifications messages errors warnings bell" title="Clear notifications on all fields">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"></path><path d="M10 20a2 2 0 004 0"></path><path d="M4 4l16 16"></path></svg></span>
+                    <span class="fw-txt">Clear Notifications</span>
+                </li>
+                <li class="fw-item" id="fw-action-refresh-ribbon" data-keywords="refresh ribbon command bar buttons" title="Refresh the command bar / ribbon">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 4h12v16l-6-3.5L6 20z"></path><path d="M9 8h6"></path></svg></span>
+                    <span class="fw-txt">Refresh Ribbon</span>
+                </li>
+                <li class="fw-item" id="fw-action-refresh-form" data-keywords="refresh reload form data" title="Reload the current form data">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M20 12a8 8 0 10-2.4 5.7"></path><path d="M20 7v5h-5"></path></svg></span>
+                    <span class="fw-txt">Refresh Form</span>
+                </li>
+                <li class="fw-item" id="fw-action-toggle-lookup-links" data-keywords="toggle lookup links open new window external link" title="Add open-in-new-window links next to lookup fields">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4"></path></svg></span>
+                    <span class="fw-txt">Lookup Quick Links</span>
+                </li>
+            </ul>
+            <ul class="fw-section" id="fw-section-navigate">
+                <li class="fw-section-title">Navigate</li>
+                <li class="fw-item" id="fw-action-go-to-record" data-keywords="go to record open by id guid jump redirect" title="Open a record by entity name and GUID">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M8.5 12h7M12.5 8.5L16 12l-3.5 3.5"></path></svg></span>
+                    <span class="fw-txt">Open Record by ID</span>
+                </li>
+                <li class="fw-item" id="fw-action-go-to-create-form" data-keywords="go to create form new record entity jump" title="Open a blank create form for an entity">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"></path><path d="M14 3v5h5"></path><path d="M12 11v6M9 14h6"></path></svg></span>
+                    <span class="fw-txt">Open New Form</span>
+                </li>
+                <li class="fw-item" id="fw-action-open-entity-editor" data-keywords="entity editor metadata designer solutions" title="Open the classic entity editor">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l8 4.5-8 4.5-8-4.5z"></path><path d="M4 12l8 4.5 8-4.5"></path><path d="M4 16.5L12 21l8-4.5"></path></svg></span>
+                    <span class="fw-txt">Entity Editor</span>
+                </li>
+                <li class="fw-item" id="fw-action-solutions" data-keywords="solutions list organization unmanaged managed" title="Open the solutions list">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"></path><path d="M4 7.5l8 4.5 8-4.5M12 12v9"></path></svg></span>
+                    <span class="fw-txt">Solutions</span>
+                </li>
+                <li class="fw-item" id="fw-action-crm-diagnostics" data-keywords="diagnostics diag performance trace page" title="Open the diagnostics page">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 12h4l2-5 4 10 2-5h6"></path></svg></span>
+                    <span class="fw-txt">Diagnostics Page</span>
+                </li>
+                <li class="fw-item" id="fw-action-performance-center" data-keywords="performance center timing metrics toggle" title="Toggle the built-in Performance Center">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 16a8 8 0 0116 0"></path><path d="M12 16l4-5"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg></span>
+                    <span class="fw-txt">Performance Center</span>
+                </li>
+                <li class="fw-item" id="fw-action-mobile-client" data-keywords="mobile client phone app nga" title="Open the mobile client">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="7" y="3" width="10" height="18" rx="2.5"></rect><path d="M10.5 17.5h3"></path></svg></span>
+                    <span class="fw-txt">Mobile Client</span>
+                </li>
+            </ul>
+        </div>
+
+        <div id="fw-no-results">No actions match your filter.</div>
+
+        <div class="fw-dock-foot">
+            <span class="fw-foot-badge">DEV</span>
+            <span id="fw-note">Built for developers, testers and power users. Use on non-production environments. Independent tool — not affiliated with Microsoft.</span>
         </div>
     </div>
-    <div id="crm-power-pane-popup-bg"></div>
-    <div id="crm-power-pane-popup">
-      <h1 class="crm-power-pane-popup-header">Header</h1>
-      <p class="crm-power-pane-popup-description">description</p>
-      <ul>
-      </ul>
-      <div style="clear:both"></div>
-      <div class="crm-power-pane-button-container">
-         <button class="crm-power-pane-button" id="crm-power-pane-popup-ok">OK</button>
-         <button class="crm-power-pane-button" id="crm-power-pane-popup-cancel">Cancel</button>
-      </div>
-    </div>
-    <div id="crm-power-pane-notification">
-      <span></span>
-    </div>
-    <div id="crm-power-pane-fetchxml-popup" class="crm-power-pane-advenced-popup">
-        <h1 class="crm-power-pane-popup-header">Execute Fetch Xml</h1>
-        <p class="crm-power-pane-popup-description">Executes your fetch xml query and shows to you result.</p>
+
+    <div id="fw-popup-bg"></div>
+
+    <div id="fw-popup" role="dialog" aria-modal="true">
+        <h1 class="fw-popup-header">Header</h1>
+        <p class="fw-popup-description">description</p>
+        <ul></ul>
         <div style="clear:both"></div>
-        <div id="crm-power-pane-fetchxml-popup-container">
-            <ul>
-                <li class="dynamics-crm-power-pane-active-tab">Execute Fetch Xml</li>
-                <li>Result</li>
+        <div class="fw-popup-actions">
+            <button type="button" class="fw-btn fw-btn-ghost" id="fw-popup-cancel">Cancel</button>
+            <button type="button" class="fw-btn fw-btn-primary" id="fw-popup-ok">OK</button>
+        </div>
+    </div>
+
+    <div id="fw-toast" role="status" aria-live="polite"><span></span></div>
+
+    <div id="fw-fetchxml-popup" class="fw-modal" role="dialog" aria-modal="true">
+        <div class="fw-modal-head">
+            <div>
+                <span class="fw-modal-kicker">Query tool</span>
+                <h1 class="fw-popup-header">FetchXML Runner</h1>
+                <p class="fw-popup-description">Run a FetchXML query against the current organization and inspect the response.</p>
+            </div>
+            <button type="button" class="fw-close" id="fw-fetchxml-close" title="Close" aria-label="Close">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            </button>
+        </div>
+        <div id="fw-fetchxml-tabs">
+            <ul class="fw-tabs">
+                <li class="fw-tab fw-tab-active">Query</li>
+                <li class="fw-tab">Result</li>
             </ul>
-            <div id="crm-power-pane-fetchxml-popup-tabs">
-                <div id="crm-power-pane-tab1" class="crm-power-pane-fetchxml-tab ">
-                    <textarea class="crm-power-pane-texarea" placeholder="//put your xml here for execute"></textarea>
-                </div>
-                <div id="crm-power-pane-tab2" class="crm-power-pane-fetchxml-tab">
-                    <textarea id="crm-power-pane-fetchxml-result-area" class="crm-power-pane-texarea"></textarea>
-                </div>
+            <div id="fw-fetchxml-tab-input" class="fw-fetchxml-tab">
+                <textarea class="fw-textarea" id="fw-fetchxml-input" spellcheck="false" placeholder="Paste your FetchXML query here…"></textarea>
             </div>
-            <div class="crm-power-pane-button-container">
-                <button class="crm-power-pane-button" id="crm-power-pane-popup-ok-fetch">OK</button>
-                <button class="crm-power-pane-button" id="crm-power-pane-popup-cancel-fetch">Close</button>
+            <div id="fw-fetchxml-tab-result" class="fw-fetchxml-tab">
+                <textarea id="fw-fetchxml-result" class="fw-textarea" spellcheck="false" readonly></textarea>
             </div>
-
         </div>
-
-    </div>
-    <div style="clear:both"></div>
-
-    <div id="crm-power-pane-solutions-popup" class="crm-power-pane-advenced-popup">
-        <h1 class="crm-power-pane-popup-header">Solutions</h1>
-        <p class="crm-power-pane-popup-description">List of loaded solutions at the current organization.</p>
-
-        <div class="dynamics-crm-power-pane-table-filter">
-            <span class="crm-power-pane-popup-input-text">Search in list : </span>
-            <input type="text" />
+        <div class="fw-modal-actions">
+            <button type="button" class="fw-btn fw-btn-ghost" id="fw-popup-cancel-fetch">Close</button>
+            <button type="button" class="fw-btn fw-btn-primary" id="fw-popup-ok-fetch">Run query</button>
         </div>
-        <table cellspacing="0" cellpadding="1" class="dynamics-crm-power-pane-table">
-            <thead>
-                <tr>
-                    <th>Display Name</th>
-                    <th>Unique Name</th>
-                    <th>Version</th>
-                    <th>Management Type</th>
-                    <th>Installed On</th>
-                    <th>Export</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Display Name</td>
-                    <td>Unique Name</td>
-                    <td>Version</td>
-                    <td>Management Type</td>
-                    <td>Installed On</td>
-                    <td>Export</td>
-                </tr>
-            </tbody>
-        </table>
-        <div class="crm-power-pane-button-container">
-            <button class="crm-power-pane-button" id="crm-power-pane-popup-ok-solutions">OK</button>
-            <button class="crm-power-pane-button" id="crm-power-pane-popup-cancel-solutions">Close</button>
-        </div>
-
     </div>
 
+    <div id="fw-solutions-popup" class="fw-modal fw-modal-wide" role="dialog" aria-modal="true">
+        <div class="fw-modal-head">
+            <div>
+                <span class="fw-modal-kicker">Organization</span>
+                <h1 class="fw-popup-header">Solutions</h1>
+                <p class="fw-popup-description">Solutions installed in the current organization.</p>
+            </div>
+        </div>
+        <div class="fw-table-filter">
+            <label for="fw-solutions-filter">Filter</label>
+            <input id="fw-solutions-filter" type="text" placeholder="Search display name or unique name…"/>
+        </div>
+        <div class="fw-table-wrap">
+            <table class="fw-table">
+                <thead>
+                    <tr>
+                        <th>Display Name</th>
+                        <th>Unique Name</th>
+                        <th>Version</th>
+                        <th>Management Type</th>
+                        <th>Installed On</th>
+                        <th>Export</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Display Name</td>
+                        <td>Unique Name</td>
+                        <td>Version</td>
+                        <td>Management Type</td>
+                        <td>Installed On</td>
+                        <td>Export</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="fw-modal-actions">
+            <button type="button" class="fw-btn fw-btn-ghost" id="fw-popup-cancel-solutions">Close</button>
+            <button type="button" class="fw-btn fw-btn-primary" id="fw-popup-ok-solutions">OK</button>
+        </div>
+    </div>
 </div>

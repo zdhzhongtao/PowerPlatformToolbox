@@ -32,7 +32,7 @@ dotnet run --project src\Toolbox.Host\Toolbox.Host.csproj -- --port 3400
 | [`solutionReleaseChecklist`](plugins/solutionReleaseChecklist/README.md) | Node 托管 | Online + OP / 离线 | 只读 | 发布前 Flow/环境变量/连接引用/人工项核验 |
 | [`getDataverseFlowTrigger`](plugins/getDataverseFlowTrigger/README.md) | Node 托管 | Online | 只读 | 查询 Power Automate Flow Run 载荷，按 Trigger/Action/ID 筛选与失败聚类 |
 | [`flowRunPayloadComparer`](plugins/flowRunPayloadComparer/README.md) | Node 托管 | 纯离线 | 只读 | 对比两次 Flow Run JSON 载荷，字段级 Diff 与脱敏 HTML 报告 |
-| [`dynamics365PowerPane`](plugins/dynamics365PowerPane/README.md) | 浏览器扩展 (MV3) | 浏览器当前 CRM | — | 表单开发者辅助面板（在 Edge/Chrome 加载解压缩扩展指向该目录） |
+| [`dynamics365PowerPane`](plugins/dynamics365PowerPane/README.md) | 浏览器扩展 (MV3) | 浏览器当前 CRM | — | Form Workbench for Dataverse 表单开发者辅助面板（在 Edge/Chrome 加载解压缩扩展指向该目录，`node build.mjs` 打包可上架） |
 
 ## 目录结构
 

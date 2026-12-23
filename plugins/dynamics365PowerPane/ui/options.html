@@ -1,18 +1,61 @@
 <!DOCTYPE html>
-<html>
-  <head>
-      <title>Dynamics CRM Power Pane Options</title>
-      <link rel="stylesheet" type="text/css" href="./css/options.css"/>
-  </head>
-  <body>
-    <h2>Visibility settings</h2>
-    <hr/>
-    <form id='options'></form>
-    <hr/>
-    <div id="status"></div>
-    <button id="select-all">Select All</button>
-    <button id="deselect-all">Deselect All</button>
-    <button id="save">Save</button>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Form Workbench · Settings</title>
+    <link rel="stylesheet" type="text/css" href="./css/options.css"/>
+</head>
+<body>
+    <div class="fw-opt-shell">
+        <header class="fw-opt-head">
+            <div class="fw-opt-brand">
+                <span class="fw-opt-logo" aria-hidden="true">
+                    <svg viewBox="0 0 128 128" width="44" height="44" focusable="false">
+                        <defs>
+                            <linearGradient id="fwOptLogoGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+                                <stop offset="0" stop-color="#4f46e5"/>
+                                <stop offset="0.55" stop-color="#3b82f6"/>
+                                <stop offset="1" stop-color="#06b6d4"/>
+                            </linearGradient>
+                        </defs>
+                        <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#fwOptLogoGrad)"/>
+                        <rect x="28" y="30" width="72" height="12" rx="6" fill="#ffffff"/>
+                        <rect x="28" y="52" width="48" height="12" rx="6" fill="#ffffff" opacity="0.82"/>
+                        <rect x="28" y="74" width="60" height="12" rx="6" fill="#ffffff" opacity="0.82"/>
+                        <rect x="82" y="74" width="18" height="12" rx="6" fill="#22d3ee"/>
+                    </svg>
+                </span>
+                <div class="fw-opt-title">
+                    <h1>Form Workbench</h1>
+                    <p>Choose which actions appear in the in-page workbench. Changes apply to every Dataverse / Dynamics 365 tab.</p>
+                </div>
+            </div>
+            <div class="fw-opt-filter">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+                    <circle cx="11" cy="11" r="6.5"></circle>
+                    <path d="M16 16l4.5 4.5"></path>
+                </svg>
+                <input id="fw-opt-filter" type="search" placeholder="Filter actions…" autocomplete="off" spellcheck="false" aria-label="Filter actions"/>
+            </div>
+        </header>
+
+        <main class="fw-opt-main">
+            <form id="options" class="fw-opt-groups"></form>
+            <p id="fw-opt-empty" class="fw-opt-empty" hidden>No actions match your filter.</p>
+        </main>
+
+        <footer class="fw-opt-foot">
+            <div class="fw-opt-foot-left">
+                <button type="button" id="select-all" class="fw-opt-btn fw-opt-btn-ghost">Enable all</button>
+                <button type="button" id="deselect-all" class="fw-opt-btn fw-opt-btn-ghost">Disable all</button>
+            </div>
+            <div class="fw-opt-foot-right">
+                <span id="status" class="fw-opt-status" role="status" aria-live="polite"></span>
+                <button type="button" id="save" class="fw-opt-btn fw-opt-btn-primary">Save changes</button>
+            </div>
+        </footer>
+    </div>
     <script src="./js/options.js"></script>
 </body>
 </html>
