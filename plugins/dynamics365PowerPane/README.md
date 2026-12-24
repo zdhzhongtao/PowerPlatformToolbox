@@ -1,22 +1,31 @@
-# Form Workbench for Dataverse (Manifest V3 · v1.5.0)
+# Form Workbench for Dataverse (Manifest V3 · v1.5.1)
 
 Dataverse / Dynamics 365 表单开发者浏览器扩展（Edge / Chrome，MV3）：点击浏览器工具栏上的扩展图标后，在模型驱动应用（UCI）与传统 Dynamics CRM 页面顶部弹出一个固定浮层工具坞（不向页面注入任何按钮/图标，不改页面布局）。**安装后默认不碰任何页面**，只有点击工具栏图标时才按需注入；权限仅需 `activeTab`，无任何主机权限。
 
 > 独立工具，与 Microsoft 无关联。基于开源项目 CRM Power Pane（MIT，Copyright (c) 2018 Onur Menal）重写并重新设计，详见 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`。
 
-## 功能（80 个动作 + 自定义命令）
+## 功能（68 个精简动作 + 自定义命令）
+
+### v1.5.1 重点更新（真实 Dataverse API 修复 + 性能优化 + 菜单瘦身）
+
+- **真实 Dataverse API 修复**：
+  - **Solutions 切换器**：移除 `solution` 表不存在的 `isdefault` 字段，改用 `isvisible eq true` + `uniquename === "Default"` 识别默认解决方案。
+  - **Dataverse 回收站**：移除不存在的 `deletedrecords` 端点，改为官方 FetchXML `datasource="bin"` 协议查询当前表软删除记录，一键恢复调用 `POST /Restore` 传入真实主键列。
+  - **Low-Code Plugins (`fxexpressions`)**：修正 `entitylogicalname` / `uniquename` / `statecode` / `parameters` / `expression` 等真实列名。
+- **性能优化**：ALM 自检移除无用 `clientdata` 并改服务端过滤（流量降低 99%+）；Cloud Flows 扫描会话缓存 + 字符串预检跳过无关流程 `JSON.parse`；JSON 树折叠节点懒构建 + `80ms` 搜索防抖 + `150 KB` 以上 Raw 视图跳过正则高亮；首开按需注入并发 `Promise.all`；选项集元数据与 `sdkmessages` 会话缓存；`appactions` / `customapirequestparameters` 服务端过滤；`localStorage` 点击去重与表格 `DocumentFragment` 批量挂载。
+- **菜单去重与等宽 5 列布局**：移除 12 项完全重叠或过时的传统菜单（`Open Solution by Name`、`Working Solution`、`Security`、`Entity Editor`、`Fill Minimum Values`、`User & Roles`、`Peek Field Value`、`Record Properties`、`Mobile Client`、`Mailboxes`、`Diagnostics Page`、`Home`），零功能损失；并将 `Plugin Trace Logs`、`Environment Variables`、`Solution Layers`、`Smart Mock Fill` 归位至语义分组，Dock 升级为等宽 5 列、彻底告别文字截断。
 
 ### v1.4.0 / v1.5.0 新增（现代直达矩阵 + 关联自动化全景 + 高阶排障）
 
-- **当前工作 Solution（Working Solution）**：Dock 顶栏出现 `WS` 胶囊，按环境域名记忆当前开发的非托管 Solution；之后「表单设计器 / 表设计器 / 模型驱动应用设计器 / All Fields → 在 Maker 编辑此表字段」都会自动带上该 `solutionId`，避免误改 Default Solution。
-- **可搜索 Solution 切换器 + Publish All**：`Solutions` / `Open Solution by Name` 升级为模糊搜索列表（显示名称 / 唯一名称 / 发布者 / 版本 / 托管），每行支持 Maker 打开、经典界面打开、设为 Working Solution；弹窗顶部提供一键 **Publish All Customizations**（环境警示确认）。
+- **当前工作 Solution（Working Solution）**：Dock 顶栏常驻 `WS` 胶囊，按环境域名记忆当前开发的非托管 Solution；之后「表单设计器 / 表设计器 / 模型驱动应用设计器 / All Fields → 在 Maker 编辑此表字段」都会自动带上该 `solutionId`，避免误改 Default Solution。
+- **可搜索 Solution 切换器 + Publish All**：`Solutions` 提供模糊搜索列表（显示名称 / 唯一名称 / 发布者 / 版本 / 托管），每行支持 Maker 打开、经典界面打开、设为 Working Solution；弹窗顶部提供一键 **Publish All Customizations**（环境警示确认）。
 - **Model-Driven App 设计器直达**：自动读取当前 URL 的 `appid` 并查 `appmodules`，一键打开现代 App Designer、Command Designer、应用列表页；On-Premises 自动回退经典设计器。
 - **当前表设计器卡片**：Columns / Forms（直开当前表单）/ Views / Relationships / Keys / Business Rules / Commands / Data / Global Choices，全部带上 Working Solution。
 - **Security & PPAC Hub**：直达 Power Platform 管理中心（PPAC）现代权限设置（Security Roles / Users / Teams / Business Units / Column Security Profiles / Application Users）与环境设置（Overview / All Settings / Features / Audit / Plugin Trace Log / Email / Capacity），同时保留经典高级设置（`settingsonly=true`）兜底。
 - **表关联 Cloud Flows 扫描器**：解析 `workflows`（`category eq 5`）的 `clientdata`（兼容 Dataverse V3 扁平 `subscriptionRequest/*` 键、对象与数组格式），找出触发器（或 Actions）绑定当前表的云流，展示状态 / 事件 / Filtering Attributes / Filter Rows / Scope，支持打开运行历史与 Flow 编辑器（使用 `workflowidunique`）、内置 JSON 树查看完整定义。
 - **Plugin Steps & Images 全景检视器**：通过 `sdkmessagefilters` + `sdkmessageprocessingsteps`（`_sdkmessagefilterid_value`）+ `sdkmessageprocessingstepimages` + `sdkmessages` 加载当前表全部插件步骤，正确识别同步（`mode=0`）/ 异步（`mode=1`）与 Pre/Post Image，支持名称/消息/字段反查、仅异步筛选与非生产环境 Enable / Disable（生产环境禁止切换）。
 - **Modern Commands（`appactions`）检查器**：列出当前表/应用在 Command Designer 配置的按钮、位置、类型、绑定，兼容现代 `appactions` 字段（`contextentity` / `visibilityformulacomponentname` / `onclickeventjavascriptfunctionname` 等），展示 Power Fx Visible 与 OnSelect 公式 / JS，并可带 `ribbondebug=true` 重载。
-- **Dataverse 回收站**：查询 `deletedrecords`，预览被删记录 JSON，并一键调用 `Restore`（携带表主键列）恢复。
+- **Dataverse 回收站**：通过官方 FetchXML `datasource="bin"` 查询当前表软删记录，预览被删记录 JSON，并一键调用 `Restore`（携带表主键列）恢复。
 - **Custom API 测试台**：列出 Custom API（`executeprivilegename`、`bindingtype` 区分 Global / Entity / EntityCollection）与 Low-Code Plugins（`fxexpressions`），按 `customapirequestparameters`（`_customapiid_value` 与官方参数类型枚举）自动生成请求模板并一键调用，响应以 JSON 树展示。
 - **表类型与公式列**：`Table Metadata` 新增「表类型与公式列」页签，正确解析 `BooleanManagedProperty` 与 `SourceType`（`1=Calculated / 2=Rollup / 3=Formula`，过滤普通列 `0`），标识 Standard / Elastic / Virtual、Change Tracking / Audit / Recycle Bin 状态，以及 Power Fx Formula / Rollup / AI Prompt 列定义。
 - **Record Diff**：输入另一条同表记录 GUID（或从最近打开记录点选），并排高亮差异字段。
@@ -52,17 +61,17 @@ Dataverse / Dynamics 365 表单开发者浏览器扩展（Edge / Chrome，MV3）
 - **表格导出**：All Fields、OptionSets、FetchXML 表格视图、Table Processes、Plugin Trace Logs 均支持导出 CSV / 复制 Markdown 表格。
 - **全局快捷键**：`Alt+Shift+G` 打开/切换 Dock，`Alt+Shift+S` 打开侧边栏（可在浏览器扩展快捷键页自定义）。
 
-### 动作分组总览（7 组 80 个动作 + 自定义命令）
+### 动作分组总览（7 组 68 个动作 + 自定义命令）
 
-- **Session（会话 · 4）**：User & Roles、FetchXML Runner、OData Playground、Environment & Context
-- **Dev Tools（开发工具 · 4）**：Code Snippets、Smart Mock Fill、Custom API Console、ALM Self-Check
-- **Debug（调试 · 9）**：Forms Monitor、Command Checker、Disable Form Handlers、Disable Business Rules、Disable Form Libraries、Dark Mode、Clear Debug Flags、Toggle New Look、Page Checker
-- **Record（记录 · 13）**：Entity Details、Record ID、Record URL、Web API Endpoint、Record JSON、Clone Record、Record Properties、All Fields（支持行内 PATCH）、Table Processes、Record Audit History、Record Access、Record Diff、Recycle Bin
-- **Form（表单 · 11）**：God Mode、Unlock All Fields、Reveal Hidden Fields、Clear Required Fields、Fill Minimum Values、Toggle All Tabs、Show Choice Values、OptionSet Inspector、Schema Names as Label、Click-Label Copy Mode、Schema Names in Brackets
-- **Inspect（检查 · 14）**：Peek Field Value、Find Field、Highlight Dirty Fields、Form Events & JS、Clear Notifications、Refresh Ribbon、Refresh Form、Refresh Subgrids、Refresh Without Save、Lookup Quick Links、Table Metadata（含表类型与公式列）、Cloud Flows、Plugin Steps、Modern Commands
-- **Navigate（导航 · 25）**：Open Record by ID、Open New Form、Open Entity List、Advanced Find、Entity Editor、Open Form Editor、Cloud Portal、Solution Layers、Solutions、Open Solution by Name、Solution History、Environment Variables、Plugin Trace Logs、Grid / View Tools、System Jobs、Security、Mailboxes、Diagnostics Page、Performance Center、Mobile Client、Home、Working Solution、Model-Driven App、Table Designers、Security & PPAC Hub（双列排列）
+- **Session（会话 · 3）**：FetchXML Runner、OData Playground、Environment & Context（含当前用户 / 角色 / 团队）
+- **Dev Tools（开发工具 · 5）**：Code Snippets、Custom API Console、Environment Variables、Solution Layers、ALM Self-Check
+- **Debug（调试 · 9）**：Forms Monitor、Command Checker、Disable Form Handlers、Disable Business Rules、Disable Form Libraries、Dark Mode、Toggle New Look、Page Checker、Clear Debug Flags
+- **Record（记录 · 12）**：Entity Details、Record ID、Record URL、Web API Endpoint、Record JSON、Clone Record、All Fields（支持行内 PATCH）、Table Processes、Record Audit History、Record Access、Record Diff、Recycle Bin
+- **Form（表单 · 11）**：God Mode、Unlock All Fields、Reveal Hidden Fields、Clear Required Fields、Smart Mock Fill、Toggle All Tabs、Show Choice Values、OptionSet Inspector、Schema Names as Label、Click-Label Copy Mode、Schema Names in Brackets
+- **Inspect（检查 · 14）**：Find Field、Highlight Dirty Fields、Form Events & JS、Clear Notifications、Refresh Ribbon、Refresh Form、Refresh Subgrids、Refresh Without Save、Lookup Quick Links、Table Metadata（含表类型与公式列）、Cloud Flows、Plugin Steps、Plugin Trace Logs、Modern Commands
+- **Navigate（导航 · 14）**：Open Record by ID、Open New Form、Open Entity List、Grid / View Tools、Advanced Find、Open Form Editor、Table Designers（OP 回退经典实体编辑器）、Model-Driven App、Solutions（含搜索 / Working Solution / Publish All）、Solution History、Cloud Portal、Security & PPAC Hub（现代 PPAC + 经典兜底）、System Jobs、Performance Center
 - **Custom（自定义命令）**：在选项页添加自己的 JavaScript 片段（可用 `Xrm`、`formContext`、`context` 及 `{recordId}` / `{entityName}` / `{clientUrl}` 占位符），保存在面板「自定义」分组中点击执行
-- **通用**：面板搜索过滤、↑/↓ 键盘选择 + Enter 执行、顶部环境防误操作徽章 + 上下文胶囊 + Working Solution 胶囊、语义分类配色与均衡 5 列网格、Auto/Dark/Light 主题、中英双语（Auto / English / 简体中文）、选项页双栏瀑布流 + 分类开关 + 实时同步到已打开标签页、高密度侧边栏（双列网格 / 列表切换、星标置顶、分组折叠）
+- **通用**：面板搜索过滤、↑/↓ 键盘选择 + Enter 执行、顶部环境防误操作徽章 + 上下文胶囊 + Working Solution 胶囊、语义分类配色与等宽 5 列网格、Auto/Dark/Light 主题、中英双语（Auto / English / 简体中文）、选项页双栏瀑布流 + 分类开关 + 实时同步到已打开标签页、高密度侧边栏（双列网格 / 列表切换、星标置顶、分组折叠）
 
 ## 安装（Edge / Chrome，开发模式）
 

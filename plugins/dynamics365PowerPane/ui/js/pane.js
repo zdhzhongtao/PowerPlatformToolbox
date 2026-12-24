@@ -1030,8 +1030,9 @@
                         root.setAttribute("data-fw-page-type", isFormPage ? "form" : "other");
                         var formOnly = ["fw-action-enable-all-fields", "fw-action-show-all-fields", "fw-action-disable-field-requirement",
                             "fw-action-god-mode", "fw-action-schema-names", "fw-action-schema-names-as-desc", "fw-action-schema-names-in-brackets",
-                            "fw-action-show-optionset-values", "fw-action-optionset-viewer", "fw-action-fill-min-values", "fw-action-smart-fill",
-                            "fw-action-show-dirty-fields", "fw-action-toggle-tabs", "fw-action-clone-record", "fw-action-refresh-form"];
+                            "fw-action-show-optionset-values", "fw-action-optionset-viewer", "fw-action-smart-fill",
+                            "fw-action-show-dirty-fields", "fw-action-toggle-tabs", "fw-action-clone-record", "fw-action-refresh-form",
+                            "fw-action-record-diff"];
                         formOnly.forEach(function (id) {
                             var el = document.getElementById(id);
                             if (el) {
@@ -1043,7 +1044,7 @@
                             var cx2 = FormWorkbench.TargetFrame.GetXrm();
                             if (cx2 && cx2.Utility && cx2.Utility.getGlobalContext) { clientUrl = cx2.Utility.getGlobalContext().getClientUrl(); }
                             var cloud = FormWorkbench.Cloud.Detect(clientUrl || window.location.hostname);
-                            ["fw-action-open-form-editor", "fw-action-cloud-portal", "fw-action-solution-by-name"].forEach(function (id) {
+                            ["fw-action-open-form-editor", "fw-action-cloud-portal"].forEach(function (id) {
                                 var el = document.getElementById(id);
                                 if (el) { el.classList.toggle("fw-dim-page", !cloud.isOnline); }
                             });
@@ -5191,7 +5192,13 @@
 
                 // Dataverse rejects $select on OptionSet for base Attributes; option data must be
                 // fetched through the typed attribute casts with $expand=OptionSet.
+                // Cached per entity for the page session so OptionSet Inspector, All Fields and
+                // Code Snippets do not repeat 5 parallel metadata calls on the same table.
+                var attributeOptionSetsCache = {};
                 var fwFetchAttributeOptionSets = function (entityName) {
+                    if (attributeOptionSetsCache[entityName]) {
+                        return attributeOptionSetsCache[entityName];
+                    }
                     var base = "EntityDefinitions(LogicalName='" + encodeURIComponent(entityName) + "')/Attributes";
                     var casts = [
                         "PicklistAttributeMetadata",
@@ -5200,7 +5207,7 @@
                         "MultiSelectPicklistAttributeMetadata",
                         "BooleanAttributeMetadata"
                     ];
-                    return Promise.all(casts.map(function (cast) {
+                    var req = Promise.all(casts.map(function (cast) {
                         return FormWorkbench.WebApi.fetchJson(
                             base + "/Microsoft.Dynamics.CRM." + cast + "?$select=LogicalName&$expand=OptionSet",
                             { annotations: true }
@@ -5217,7 +5224,12 @@
                             });
                         });
                         return map;
+                    }).catch(function (err) {
+                        delete attributeOptionSetsCache[entityName];
+                        throw err;
                     });
+                    attributeOptionSetsCache[entityName] = req;
+                    return req;
                 };
 
                 // Converts a Dataverse OptionSet metadata payload (picklist / state / status /

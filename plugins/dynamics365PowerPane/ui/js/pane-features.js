@@ -58,6 +58,18 @@
 
     function e(obj) { return fwEscape(obj === null || obj === undefined ? "" : obj); }
 
+    function debounce(fn, wait) {
+        var timer = null;
+        return function () {
+            var self = this;
+            var args = arguments;
+            if (timer) { clearTimeout(timer); timer = null; }
+            var val = self && typeof self.value === "string" ? self.value : null;
+            if (val === "") { fn.apply(self, args); return; }
+            timer = setTimeout(function () { timer = null; fn.apply(self, args); }, wait || 80);
+        };
+    }
+
     /* ------------------------------------------------------------------ */
     /* FEAT-01 / FEAT-04: Solutions picker + Working Solution + Publish All */
     /* ------------------------------------------------------------------ */
@@ -79,7 +91,11 @@
             return;
         }
         $("#fw-solutions-body").empty().append("<tr><td colspan='6' class='fw-muted-empty'>" + e(T("Loading solutions…", "正在加载解决方案…")) + "</td></tr>");
-        api("solutions?$select=solutionid,uniquename,friendlyname,version,ismanaged,isdefault&$expand=publisherid($select=friendlyname,customizationprefix)&$orderby=friendlyname&$top=500")
+        // Dataverse `solution` has no `isdefault` column; identify Default Solution via uniquename === "Default".
+        api("solutions?$select=solutionid,uniquename,friendlyname,version,ismanaged,isvisible&$expand=publisherid($select=friendlyname,customizationprefix)&$filter=isvisible eq true&$orderby=friendlyname&$top=500")
+            .catch(function () {
+                return api("solutions?$select=solutionid,uniquename,friendlyname,version,ismanaged&$expand=publisherid($select=friendlyname,customizationprefix)&$orderby=friendlyname&$top=500");
+            })
             .then(function (data) {
                 solutionsState.list = (data && data.value) || [];
                 solutionsState.loaded = true;
@@ -106,13 +122,15 @@
             $body.append("<tr><td colspan='6' class='fw-muted-empty'>" + e(T("No solutions match.", "没有匹配的解决方案。")) + "</td></tr>");
         }
         var c = cloud();
+        var frag = document.createDocumentFragment();
         list.forEach(function (s) {
             var id = String(s.solutionid || "").replace(/[{}]/g, "");
             var pubName = s.publisherid && s.publisherid.friendlyname ? s.publisherid.friendlyname : "";
             var $tr = $("<tr></tr>");
             var $nameCell = $("<td></td>");
             $nameCell.append($("<strong></strong>").text(s.friendlyname || s.uniquename || id));
-            if (s.isdefault) { $nameCell.append(" ").append($("<span class='fw-type-badge'></span>").text("Default")); }
+            var isDefaultSol = String(s.uniquename || "").toLowerCase() === "default" || id.toLowerCase() === "fd140aaf-4df4-11dd-bd17-0019b9312238";
+            if (isDefaultSol) { $nameCell.append(" ").append($("<span class='fw-type-badge'></span>").text("Default")); }
             if (id === wsId) { $nameCell.append(" ").append($("<span class='fw-status-pill fw-status-active'></span>").text("WS")); }
             $tr.append($nameCell);
             $tr.append($("<td></td>").append($("<code class='fw-copyable'></code>").text(s.uniquename || "").on("click", function () { fwCopy(s.uniquename, s.uniquename); })));
@@ -149,8 +167,9 @@
                 }));
             }
             $tr.append($actions);
-            $body.append($tr);
+            frag.appendChild($tr[0]);
         });
+        if (list.length) { $body[0].appendChild(frag); }
         var countEl = document.getElementById("fw-solutions-count");
         if (countEl) { countEl.textContent = list.length + " / " + solutionsState.list.length; }
         void lib;
@@ -184,7 +203,7 @@
     }
 
     function wireSolutions() {
-        $("#fw-solutions-search").on("input", renderSolutions);
+        $("#fw-solutions-search").on("input", debounce(renderSolutions, 80));
         $("#fw-solutions-unmanaged-only").on("change", renderSolutions);
         $("#fw-solutions-refresh").on("click", function () { loadSolutions(true); });
         $("#fw-solutions-publish-all").on("click", publishAll);
@@ -393,6 +412,7 @@
     /* ------------------------------------------------------------------ */
 
     var flowsState = { entityName: "", rows: [], raw: {}, selected: null };
+    var flowsCache = null;
 
     function parseClientData(raw) {
         if (!raw) { return {}; }
@@ -400,22 +420,48 @@
         try { return JSON.parse(raw); } catch (err) { return {}; }
     }
 
-    function collectFlowTriggers(entityName) {
+    function collectFlowTriggers(force) {
+        if (flowsCache && !force) {
+            return Promise.resolve(flowsCache);
+        }
         return api("workflows?$select=workflowid,workflowidunique,name,statecode,statuscode,clientdata,category,primaryentity&$filter=category eq 5&$top=500")
             .catch(function () {
                 return api("workflows?$select=workflowid,name,statecode,statuscode,clientdata,category,primaryentity&$filter=category eq 5&$top=500");
             })
             .then(function (data) {
-                return (data && data.value) || [];
+                var list = (data && data.value) || [];
+                if (!list.length) {
+                    return api("workflows?$select=workflowid,name,statecode,statuscode,clientdata,category,primaryentity&$top=500").then(function (d) {
+                        return (d && d.value) || [];
+                    }).catch(function () { return []; });
+                }
+                return list;
+            })
+            .then(function (list) {
+                flowsCache = list;
+                return list;
             });
     }
 
     function extractFlowInfo(flow, entityName) {
+        var target = String(entityName || "").toLowerCase();
+        // Fast substring pre-check: avoids expensive JSON.parse on unrelated Cloud Flows.
+        if (target && typeof flow.clientdata === "string" && flow.clientdata.toLowerCase().indexOf(target) === -1) {
+            return {
+                id: flow.workflowid,
+                uniqueId: flow.workflowidunique || flow.workflowid,
+                name: flow.name || flow.workflowid,
+                state: flow.statecode === 1 ? T("On", "已开启") : (flow.statecode === 0 ? T("Draft", "草稿") : String(flow.statecode)),
+                stateCode: flow.statecode,
+                triggers: [],
+                actionsTouch: false,
+                clientdata: null
+            };
+        }
         var cd = parseClientData(flow.clientdata);
         var def = cd.properties && cd.properties.definition ? cd.properties.definition : (cd.definition || cd);
         var triggers = [];
         var actionsTouch = false;
-        var target = String(entityName || "").toLowerCase();
         var msgMap = { 1: "Create", 2: "Delete", 3: "Update", 4: "CreateOrUpdate", 5: "CreateOrDelete", 6: "UpdateOrDelete", 7: "CreateOrUpdateOrDelete" };
         var scopeMap = { 1: "User", 2: "BusinessUnit", 3: "ParentChildBU", 4: "Organization" };
 
@@ -544,6 +590,7 @@
         if (!list.length) {
             $body.append("<tr><td colspan='5' class='fw-muted-empty'>" + e(T("No cloud flows bound to this table were found.", "未找到绑定到当前表的云流。")) + "</td></tr>");
         }
+        var frag = document.createDocumentFragment();
         list.forEach(function (f) {
             var primary = f.triggers[0] || { events: f.actionsTouch ? T("Actions only", "仅 Actions") : "—", filteringAttributes: "" };
             var $tr = $("<tr></tr>").css("cursor", "pointer");
@@ -580,8 +627,9 @@
                 $tr.addClass("fw-row-selected");
                 renderFlowDetail(f);
             });
-            $body.append($tr);
+            frag.appendChild($tr[0]);
         });
+        if (list.length) { $body[0].appendChild(frag); }
         var countEl = document.getElementById("fw-flows-count");
         if (countEl) { countEl.textContent = list.length + " / " + flowsState.rows.length; }
         if (!flowsState.selected && list.length) { renderFlowDetail(list[0]); }
@@ -617,7 +665,7 @@
         }
     }
 
-    function scanFlows() {
+    function scanFlows(force) {
         var entityName = flowsState.entityName || ctx.fwGetEntityName();
         if (!entityName) {
             $("#fw-flows-body").empty().append("<tr><td colspan='5' class='fw-muted-empty'>" + e(T("Open a record form first.", "请先打开一条记录表单。")) + "</td></tr>");
@@ -625,15 +673,7 @@
         }
         flowsState.entityName = entityName;
         $("#fw-flows-body").empty().append("<tr><td colspan='5' class='fw-muted-empty'>" + e(T("Scanning cloud flows…", "正在扫描云流…")) + "</td></tr>");
-        collectFlowTriggers(entityName).then(function (flows) {
-            if (!flows.length) {
-                // Some environments restrict the workflows table to category eq 5 filter; retry without it.
-                return api("workflows?$select=workflowid,name,statecode,statuscode,clientdata,category,primaryentity&$top=500").then(function (d) {
-                    return (d && d.value) || [];
-                }).catch(function () { return []; });
-            }
-            return flows;
-        }).then(function (flows) {
+        collectFlowTriggers(!!force).then(function (flows) {
             flowsState.rows = flows.filter(function (f) { return Number(f.category) === 5 || f.category === undefined || f.category === null; })
                 .map(function (f) { return extractFlowInfo(f, entityName); })
                 .filter(function (f) { return f.triggers.length || f.actionsTouch; });
@@ -650,6 +690,17 @@
     /* ------------------------------------------------------------------ */
 
     var stepsState = { entityName: "", rows: [], images: {}, selected: null };
+    var sdkMessagesCache = null;
+
+    function getSdkMessagesMap() {
+        if (sdkMessagesCache) { return Promise.resolve(sdkMessagesCache); }
+        return api("sdkmessages?$select=sdkmessageid,name&$top=1000").then(function (d) {
+            var map = {};
+            ((d && d.value) || []).forEach(function (m) { map[m.sdkmessageid] = m.name; });
+            sdkMessagesCache = map;
+            return map;
+        }).catch(function () { return {}; });
+    }
 
     function loadSteps() {
         var entityName = stepsState.entityName || ctx.fwGetEntityName();
@@ -664,11 +715,10 @@
         var encEntity = entityName.replace(/'/g, "''");
         Promise.all([
             api("sdkmessagefilters?$select=sdkmessagefilterid,primaryobjecttypecode,secondaryobjecttypecode,_sdkmessageid_value,iscustomprocessingstepallowed&$filter=primaryobjecttypecode eq '" + encodeURIComponent(encEntity) + "'&$top=500"),
-            api("sdkmessages?$select=sdkmessageid,name&$top=1000").catch(function () { return { value: [] }; })
+            getSdkMessagesMap()
         ]).then(function (initRes) {
             var filters = (initRes[0] && initRes[0].value) || [];
-            var messages = {};
-            ((initRes[1] && initRes[1].value) || []).forEach(function (m) { messages[m.sdkmessageid] = m.name; });
+            var messages = initRes[1] || {};
             var filterMap = {};
             var filterIds = [];
             filters.forEach(function (f) {
@@ -767,6 +817,7 @@
         if (!list.length) {
             $body.append("<tr><td colspan='7' class='fw-muted-empty'>" + e(T("No plugin steps match.", "没有匹配的插件步骤。")) + "</td></tr>");
         }
+        var frag = document.createDocumentFragment();
         list.forEach(function (s) {
             var $tr = $("<tr></tr>").css("cursor", "pointer");
             if (s.id === stepsState.selected) { $tr.addClass("fw-row-selected"); }
@@ -791,8 +842,9 @@
                 $tr.addClass("fw-row-selected");
                 renderStepDetail(s);
             });
-            $body.append($tr);
+            frag.appendChild($tr[0]);
         });
+        if (list.length) { $body[0].appendChild(frag); }
         var countEl = document.getElementById("fw-steps-count");
         if (countEl) { countEl.textContent = list.length + " / " + stepsState.rows.length; }
         if (!stepsState.selected && list.length) { renderStepDetail(list[0]); }
@@ -869,7 +921,11 @@
             return;
         }
         $("#fw-commands-body").empty().append("<tr><td colspan='4' class='fw-muted-empty'>" + e(T("Loading modern commands…", "正在加载现代命令…")) + "</td></tr>");
-        var query = "appactions?$select=appactionid,name,uniquename,location,type,buttonlabeltext,fonticon,isgrouptype,statecode,statuscode,hidden,visibilitytype,visibilityformulacomponentname,onclickeventtype,onclickeventjavascriptfunctionname,onclickeventjavascriptparameters,onclickeventformulacomponentname,contextentity,_appmoduleid_value,context&$top=500";
+        var filterClauses = [];
+        if (entityName) { filterClauses.push("contextentity eq '" + entityName.replace(/'/g, "''") + "'"); }
+        if (appId) { filterClauses.push("_appmoduleid_value eq " + appId); }
+        var selectCols = "appactionid,name,uniquename,location,type,buttonlabeltext,fonticon,isgrouptype,statecode,statuscode,hidden,visibilitytype,visibilityformulacomponentname,onclickeventtype,onclickeventjavascriptfunctionname,onclickeventjavascriptparameters,onclickeventformulacomponentname,contextentity,_appmoduleid_value,context";
+        var query = "appactions?$select=" + selectCols + (filterClauses.length ? "&$filter=(" + encodeURIComponent(filterClauses.join(" or ")) + ")" : "") + "&$top=500";
         api(query).catch(function () {
             // Fall back to unfiltered column set so older / custom schemas still succeed.
             return api("appactions?$top=500");
@@ -967,10 +1023,10 @@
     }
 
     /* ------------------------------------------------------------------ */
-    /* FEAT-09: Recycle Bin (deletedrecords + Restore)                     */
+    /* FEAT-09: Recycle Bin (FetchXML datasource="bin" + Restore)          */
     /* ------------------------------------------------------------------ */
 
-    var recycleState = { entityName: "", rows: [], selected: null };
+    var recycleState = { entityName: "", primaryIdAttr: "", primaryNameAttr: "", rows: [], selected: null };
 
     function loadRecycle() {
         var entityName = recycleState.entityName || ctx.fwGetEntityName();
@@ -980,31 +1036,49 @@
         }
         recycleState.entityName = entityName;
         $("#fw-recycle-body").empty().append("<tr><td colspan='4' class='fw-muted-empty'>" + e(T("Loading deleted records…", "正在加载已删除记录…")) + "</td></tr>");
-        api("deletedrecords?$filter=entityreference eq '" + encodeURIComponent(entityName) + "'&$orderby=createdon desc&$top=100")
+        // Official Dataverse Recycle Bin Web API uses FetchXML with datasource="bin" on the table's EntitySetName
+        // (there is no `deletedrecords` entity set in Dataverse Web API).
+        api("EntityDefinitions(LogicalName='" + encodeURIComponent(entityName) + "')?$select=EntitySetName,PrimaryIdAttribute,PrimaryNameAttribute")
             .catch(function () {
-                return api("deletedrecords?$top=100");
+                return ctx.fwGetEntitySetName(entityName).then(function (set) {
+                    return { EntitySetName: set, PrimaryIdAttribute: entityName + "id", PrimaryNameAttribute: "name" };
+                });
+            })
+            .then(function (meta) {
+                var setName = (meta && meta.EntitySetName) || (entityName + "s");
+                var idAttr = (meta && meta.PrimaryIdAttribute) || (entityName + "id");
+                var nameAttr = (meta && meta.PrimaryNameAttribute) || "name";
+                recycleState.primaryIdAttr = idAttr;
+                recycleState.primaryNameAttr = nameAttr;
+                var fetchOrdered = "<fetch top=\"100\" datasource=\"bin\"><entity name=\"" + entityName + "\"><all-attributes/><order attribute=\"modifiedon\" descending=\"true\"/></entity></fetch>";
+                var fetchSimple = "<fetch top=\"100\" datasource=\"bin\"><entity name=\"" + entityName + "\"><all-attributes/></entity></fetch>";
+                return api(encodeURIComponent(setName) + "?fetchXml=" + encodeURIComponent(fetchOrdered), { annotations: true })
+                    .catch(function () {
+                        return api(encodeURIComponent(setName) + "?fetchXml=" + encodeURIComponent(fetchSimple), { annotations: true });
+                    });
             })
             .then(function (data) {
-                var rows = ((data && data.value) || []).filter(function (r) {
-                    return !r.entityreference || String(r.entityreference).toLowerCase() === entityName.toLowerCase();
-                });
+                var rows = (data && data.value) || [];
+                var idAttr = recycleState.primaryIdAttr || (entityName + "id");
+                var nameAttr = recycleState.primaryNameAttr || "name";
                 recycleState.rows = rows.map(function (r) {
-                    var deletedOn = r.deletedon || r["createdon@OData.Community.Display.V1.FormattedValue"] || r.createdon || "";
+                    var recId = r[idAttr] || r[entityName + "id"] || "";
+                    var deletedOn = r["modifiedon@OData.Community.Display.V1.FormattedValue"] || r.modifiedon || r["createdon@OData.Community.Display.V1.FormattedValue"] || r.createdon || "";
+                    var deletedBy = r["_modifiedby_value@OData.Community.Display.V1.FormattedValue"] || r._modifiedby_value || "";
                     return {
-                        id: r.deletedrecordid,
-                        name: r.name || r.recyclebinname || r.recordid || r.deletedrecordid,
+                        id: recId,
+                        name: r[nameAttr] || r.name || r.fullname || r.subject || r.title || recId || "(unnamed)",
                         deletedOn: deletedOn,
-                        deletedBy: r["deletedby@OData.Community.Display.V1.FormattedValue"] || r.deletedby || "",
-                        recordId: r.recordid || "",
-                        parent: r.parentreferencingobjectid || "",
-                        modifiedBy: r["owninguserid@OData.Community.Display.V1.FormattedValue"] || "",
+                        deletedBy: deletedBy,
+                        recordId: recId,
+                        parent: "",
                         raw: r
                     };
                 });
                 renderRecycle();
-                $("#fw-recycle-desc").text(T("Recently soft-deleted records of the current table; preview the payload and restore in one click.", "当前表最近软删除的记录；可预览内容并一键恢复。") + " · " + entityName);
+                $("#fw-recycle-desc").text(T("Recently soft-deleted records of the current table (FetchXML datasource='bin'); preview the payload and restore in one click.", "当前表最近软删除的记录（FetchXML datasource='bin'）；可预览内容并一键恢复。") + " · " + entityName);
             }).catch(function (err) {
-                $("#fw-recycle-body").empty().append("<tr><td colspan='4' class='fw-muted-empty fw-err-text'>" + e(T("Could not load the Recycle Bin (requires Recycle Bin enabled in Features or environment permissions).", "无法加载回收站（需要环境开启 Recycle Bin 且具备相应权限）。") + " " + (err && err.message ? err.message : err)) + "</td></tr>");
+                $("#fw-recycle-body").empty().append("<tr><td colspan='4' class='fw-muted-empty fw-err-text'>" + e(T("Could not load the Recycle Bin (enable \"Keep deleted Dataverse records\" in PPAC Settings > Product > Features and verify permissions).", "无法加载回收站（请在 PPAC「设置 → 产品 → 功能」开启回收站，并确认当前表支持且具备权限）。") + " " + (err && err.message ? err.message : err)) + "</td></tr>");
             });
     }
 
@@ -1018,6 +1092,7 @@
         if (!list.length) {
             $body.append("<tr><td colspan='4' class='fw-muted-empty'>" + e(T("No deleted records found in the Recycle Bin.", "回收站中未找到已删除记录。")) + "</td></tr>");
         }
+        var frag = document.createDocumentFragment();
         list.forEach(function (r) {
             var $tr = $("<tr></tr>").css("cursor", "pointer");
             if (r.id === recycleState.selected) { $tr.addClass("fw-row-selected"); }
@@ -1036,10 +1111,11 @@
                 $tr.addClass("fw-row-selected");
                 var host = document.getElementById("fw-recycle-preview");
                 host.innerHTML = "<p class='fw-panel-title'>" + e(r.name) + "</p><div id='fw-recycle-json'></div>";
-                ctx.fwRenderJsonInto(document.getElementById("fw-recycle-json"), r.raw);
+                ctx.fwRenderJsonInto(document.getElementById("fw-recycle-json"), r.raw, { height: "280px" });
             });
-            $body.append($tr);
+            frag.appendChild($tr[0]);
         });
+        if (list.length) { $body[0].appendChild(frag); }
         var countEl = document.getElementById("fw-recycle-count");
         if (countEl) { countEl.textContent = list.length + " / " + recycleState.rows.length; }
     }
@@ -1052,8 +1128,9 @@
             return;
         }
         var targetId = String(r.recordId || r.id).replace(/[{}]/g, "");
+        var idAttr = recycleState.primaryIdAttr || (recycleState.entityName + "id");
         var targetObj = { "@odata.type": "Microsoft.Dynamics.CRM." + recycleState.entityName };
-        targetObj[recycleState.entityName + "id"] = targetId;
+        targetObj[idAttr] = targetId;
         ctx.fwGetBase().then(function (base) {
             return ctx.FormWorkbench.WebApi.requestRaw(base + "/Restore", {
                 method: "POST",
@@ -1091,12 +1168,28 @@
             : "customapis?$select=customapiid,uniquename,displayname,description,bindingtype,boundentitylogicalname,executeprivilegename&$top=300";
         Promise.all([
             api(q).catch(function () { return { value: [] }; }),
-            api("customapirequestparameters?$select=customapirequestparameterid,uniquename,displayname,description,type,isoptional,logicalentityname,_customapiid_value&$top=500").catch(function () { return { value: [] }; }),
-            entityName ? api("fxexpressions?$select=fxexpressionid,name,category,state,primaryentity,ismanaged,unique_name,parammapping,compiledfunction&$filter=primaryentity eq '" + encodeURIComponent(entityName) + "'&$top=200").catch(function () { return { value: [] }; }) : Promise.resolve({ value: [] })
-        ]).then(function (res) {
-            var apis = (res[0] && res[0].value) || [];
-            var params = (res[1] && res[1].value) || [];
-            var lowCode = (res[2] && res[2].value) || [];
+            entityName ? api("fxexpressions?$select=fxexpressionid,name,uniquename,category,statecode,entitylogicalname,messagename,expression,parameters,ismanaged&$filter=entitylogicalname eq '" + encodeURIComponent(entityName) + "'&$top=200").catch(function () { return { value: [] }; }) : Promise.resolve({ value: [] })
+        ]).then(function (initRes) {
+            var apis = (initRes[0] && initRes[0].value) || [];
+            var lowCode = (initRes[1] && initRes[1].value) || [];
+            if (!apis.length) {
+                return [apis, [], lowCode];
+            }
+            var paramChunks = [];
+            for (var i = 0; i < apis.length; i += 20) {
+                var slice = apis.slice(i, i + 20);
+                var expr = slice.map(function (a) { return "_customapiid_value eq " + a.customapiid; }).join(" or ");
+                paramChunks.push(api("customapirequestparameters?$select=customapirequestparameterid,uniquename,displayname,description,type,isoptional,logicalentityname,_customapiid_value&$filter=(" + encodeURIComponent(expr) + ")&$top=500").catch(function () { return { value: [] }; }));
+            }
+            return Promise.all(paramChunks).then(function (chunks) {
+                var params = [];
+                chunks.forEach(function (c) { if (c && c.value) { params = params.concat(c.value); } });
+                return [apis, params, lowCode];
+            });
+        }).then(function (res) {
+            var apis = res[0] || [];
+            var params = res[1] || [];
+            var lowCode = res[2] || [];
             var paramMap = {};
             params.forEach(function (p) {
                 var apiId = p._customapiid_value || p.customapiid;
@@ -1119,8 +1212,8 @@
                 customApiState.rows.push({
                     id: f.fxexpressionid,
                     kind: "lowcode",
-                    name: f.name || f.unique_name || f.fxexpressionid,
-                    display: f.category || "",
+                    name: f.name || f.uniquename || f.fxexpressionid,
+                    display: f["category@OData.Community.Display.V1.FormattedValue"] || f.messagename || (f.category != null ? String(f.category) : ""),
                     binding: T("Low-Code Plugin", "Low-Code 插件"),
                     params: p,
                     raw: f
@@ -1369,9 +1462,13 @@
             return Array.isArray(parsed) ? parsed : [];
         } catch (err) { return []; }
     }
+    var lastRememberedKey = "";
     function rememberRecord(entityName, recordId, label) {
         if (!entityName || !recordId) { return; }
         var id = String(recordId).replace(/[{}]/g, "");
+        var key = entityName + ":" + id + ":" + (label || "");
+        if (key === lastRememberedKey) { return; }
+        lastRememberedKey = key;
         var list = readRecentRecords().filter(function (r) { return !(r.entity === entityName && r.id === id); });
         list.unshift({ entity: entityName, id: id, label: label || "", at: Date.now() });
         try { window.localStorage.setItem(recentRecordsKey(), JSON.stringify(list.slice(0, 20))); } catch (err) { /* ignore */ }
@@ -1460,13 +1557,15 @@
             $body.append("<tr><td colspan='3' class='fw-muted-empty'>" + e(T("No differences to show. Click Compare to load records.", "没有可显示的差异。点击「对比」加载记录。")) + "</td></tr>");
             return;
         }
+        var frag = document.createDocumentFragment();
         list.forEach(function (r) {
             var $tr = $("<tr></tr>").toggleClass("fw-diff-changed", r.changed);
             $tr.append($("<td></td>").append($("<code class='fw-copyable'></code>").text(r.field).on("click", function () { fwCopy(r.field, r.field); })));
             $tr.append($("<td class='fw-cell-wrap'></td>").text(r.a));
             $tr.append($("<td class='fw-cell-wrap'></td>").text(r.b));
-            $body.append($tr);
+            frag.appendChild($tr[0]);
         });
+        $body[0].appendChild(frag);
     }
 
     /* ------------------------------------------------------------------ */
@@ -1476,14 +1575,19 @@
     function loadAlmCheck() {
         var host = document.getElementById("fw-alm-body");
         host.innerHTML = "<p class='fw-note'>" + e(T("Scanning connection references and cloud flows…", "正在扫描 Connection Reference 与云流…")) + "</p>";
+        // Filter server-side and omit clientdata (which can be tens of MB across an enterprise org).
         Promise.all([
-            api("connectionreferences?$select=connectionreferenceid,connectionreferencelogicalname,connectionreferencedisplayname,connectorid,connectionid,statecode,statuscode,ownerid,ismanaged&$top=500").catch(function () { return { value: [], __err: true }; }),
-            api("workflows?$select=workflowid,name,statecode,statuscode,category,clientdata&$filter=category eq 5&$top=500").catch(function () { return { value: [], __err: true }; })
+            api("connectionreferences?$select=connectionreferenceid,connectionreferencelogicalname,connectionreferencedisplayname,connectorid,connectionid,statecode,statuscode,ismanaged&$filter=connectionid eq null and statecode ne 1&$top=500")
+                .catch(function () { return api("connectionreferences?$select=connectionreferenceid,connectionreferencelogicalname,connectionreferencedisplayname,connectorid,connectionid,statecode,statuscode,ismanaged&$top=500"); })
+                .catch(function () { return { value: [], __err: true }; }),
+            api("workflows?$select=workflowid,workflowidunique,name,statecode,statuscode,category&$filter=category eq 5 and statecode ne 1&$top=500")
+                .catch(function () { return api("workflows?$select=workflowid,name,statecode,statuscode,category&$filter=category eq 5 and statecode ne 1&$top=500"); })
+                .catch(function () { return { value: [], __err: true }; })
         ]).then(function (res) {
             var crs = (res[0] && res[0].value) || [];
             var flows = (res[1] && res[1].value) || [];
             var unbound = crs.filter(function (c) { return !c.connectionid && c.statecode !== 1; });
-            var offFlows = flows.filter(function (f) { return f.statecode !== 1; });
+            var offFlows = flows.filter(function (f) { return f.statecode !== 1 && (Number(f.category) === 5 || f.category === undefined); });
             var html = "";
             html += "<p class='fw-nav-section-title'>" + e(T("Unbound connection references", "未绑定连接的 Connection References")) + " (" + unbound.length + ")</p>";
             if (!unbound.length) {
@@ -1501,7 +1605,7 @@
             } else {
                 html += "<div class='fw-table-wrap' style='max-height:220px;'><table class='fw-table'><thead><tr><th class='fw-th-plain'>" + e(T("Flow", "流程")) + "</th><th class='fw-th-plain'>" + e(T("State", "状态")) + "</th><th class='fw-th-plain'>" + e(T("Actions", "操作")) + "</th></tr></thead><tbody>";
                 offFlows.forEach(function (f) {
-                    html += "<tr class='fw-row-warn'><td>" + e(f.name || f.workflowid) + "</td><td><span class='fw-status-pill fw-status-neutral'>" + e(f.statecode === 0 ? T("Draft/Off", "草稿 / 关闭") : f.statecode) + "</span></td><td><button type='button' class='fw-link-btn fw-alm-open-flow' data-id='" + e(f.workflowid) + "'>" + e(T("Open editor", "打开编辑器")) + "</button></td></tr>";
+                    html += "<tr class='fw-row-warn'><td>" + e(f.name || f.workflowid) + "</td><td><span class='fw-status-pill fw-status-neutral'>" + e(f.statecode === 0 ? T("Draft/Off", "草稿 / 关闭") : f.statecode) + "</span></td><td><button type='button' class='fw-link-btn fw-alm-open-flow' data-id='" + e(f.workflowidunique || f.workflowid) + "'>" + e(T("Open editor", "打开编辑器")) + "</button></td></tr>";
                 });
                 html += "</tbody></table></div>";
             }
@@ -1538,13 +1642,6 @@
 
         // --- Solutions picker + Publish All (FEAT-01 / FEAT-04)
         wireSolutions();
-        $("#fw-action-working-solution").on("click", function () {
-            openSolutions(function (sol) {
-                ctx.writeWorkingSolution(sol);
-                notify(T("Working Solution set: ", "已设为当前工作 Solution：") + fwEscape(sol.friendlyname || sol.uniquename), "success");
-            });
-        });
-        $("#fw-action-solution-by-name").off("click").on("click", function () { openSolutions(null); });
         ctx.openSolutionsPicker = function () { openSolutions(null); };
 
         // --- Model-Driven App designer (FEAT-02)
@@ -1567,9 +1664,9 @@
             openModal("#fw-flows-popup");
             scanFlows();
         });
-        $("#fw-flows-filter").on("input", renderFlows);
+        $("#fw-flows-filter").on("input", debounce(renderFlows, 80));
         $("#fw-flows-include-actions").on("change", renderFlows);
-        $("#fw-flows-refresh").on("click", scanFlows);
+        $("#fw-flows-refresh").on("click", function () { scanFlows(true); });
 
         // --- Plugin steps & images (FEAT-07)
         $("#fw-action-plugin-steps").on("click", function () {
@@ -1580,7 +1677,7 @@
             openModal("#fw-steps-popup");
             loadSteps();
         });
-        $("#fw-steps-filter").on("input", renderSteps);
+        $("#fw-steps-filter").on("input", debounce(renderSteps, 80));
         $("#fw-steps-async-only").on("change", renderSteps);
         $("#fw-steps-refresh").on("click", loadSteps);
 
@@ -1592,7 +1689,7 @@
             openModal("#fw-commands-popup");
             loadCommands();
         });
-        $("#fw-commands-filter").on("input", renderCommands);
+        $("#fw-commands-filter").on("input", debounce(renderCommands, 80));
         $("#fw-commands-refresh").on("click", loadCommands);
         $("#fw-commands-ribbondebug").on("click", function () {
             ctx.addUrlParamAndNavigate("ribbondebug", "true");
@@ -1606,7 +1703,7 @@
             openModal("#fw-recycle-popup");
             loadRecycle();
         });
-        $("#fw-recycle-filter").on("input", renderRecycle);
+        $("#fw-recycle-filter").on("input", debounce(renderRecycle, 80));
         $("#fw-recycle-refresh").on("click", loadRecycle);
 
         // --- Custom API console (FEAT-10)
@@ -1619,7 +1716,7 @@
             openModal("#fw-customapi-popup");
             loadCustomApis();
         });
-        $("#fw-customapi-filter").on("input", renderCustomApis);
+        $("#fw-customapi-filter").on("input", debounce(renderCustomApis, 80));
         $("#fw-customapi-invoke").on("click", invokeCustomApi);
         $("#fw-customapi-copy").on("click", function () {
             fwCopy($("#fw-customapi-params").val(), T("Request template", "请求参数模板"));

@@ -173,7 +173,7 @@ try {
     // UI-01: dock must fit inside the viewport without horizontal overflow at 1280px
     const dockFit = await evaluate("(function(){ var s=document.querySelector('.fw-scroller'); return JSON.stringify({ over: s.scrollWidth - s.clientWidth, cols: getComputedStyle(s).gridTemplateColumns.split(' ').length, nav: getComputedStyle(document.getElementById('fw-section-navigate')).gridTemplateColumns.split(' ').length }); })()");
     const dockFitObj = JSON.parse(dockFit);
-    check("dock fits 1280px with no horizontal overflow (5 columns)", dockFitObj.over <= 1 && dockFitObj.cols === 5 && dockFitObj.nav === 2, dockFit);
+    check("dock fits 1280px with no horizontal overflow (5 equal columns)", dockFitObj.over <= 1 && dockFitObj.cols === 5 && dockFitObj.nav === 1, dockFit);
     const t0 = await evaluate("document.getElementById('fw-root').getAttribute('data-fw-theme')");
     check("theme applied to dock", t0 === "dark" || t0 === "light", t0);
     const t0Mode = await evaluate("document.getElementById('fw-root').getAttribute('data-fw-theme-setting')");
@@ -509,6 +509,8 @@ try {
     await clickAction("fw-action-recycle-bin");
     await modalOpen("#fw-recycle-popup");
     await waitFor("document.querySelector('#fw-recycle-body').innerText.indexOf('Deleted Contoso') > -1", "recycle row");
+    const recycleUsedBin = await evaluate("window.__fwFetchCalls.some(function(u){ return decodeURIComponent(u).indexOf('datasource=\"bin\"') > -1; }) && !window.__fwFetchCalls.some(function(u){ return u.indexOf('/deletedrecords') > -1; })");
+    check("recycle bin queries FetchXML datasource='bin' (not deletedrecords)", recycleUsedBin === true);
     check("recycle bin lists deleted records", (await evaluate("document.getElementById('fw-recycle-body').innerText")).indexOf("Deleted Contoso") > -1);
     await closeModal("#fw-recycle-popup");
     await clickAction("fw-action-custom-api-console");
@@ -529,6 +531,8 @@ try {
     await sleep(500);
     const almText = await evaluate("document.getElementById('fw-alm-body').innerText");
     check("ALM self-check scans connection references + flows", almText.indexOf("Dataverse") > -1 || almText.indexOf("Contact - On Create") > -1, almText.slice(0, 160));
+    const almNoClientData = await evaluate("window.__fwFetchCalls.some(function(u){ return u.indexOf('statecode ne 1') > -1 && u.indexOf('clientdata') === -1; })");
+    check("ALM self-check omits clientdata payload", almNoClientData === true);
     await closeModal("#fw-alm-popup");
     await clickAction("fw-action-table-metadata");
     await modalOpen("#fw-metadata-popup");

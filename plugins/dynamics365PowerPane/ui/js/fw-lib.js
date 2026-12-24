@@ -350,9 +350,15 @@
                 });
             });
             [searchInput, chkNull, chkAnn, btnExpand, btnCollapse, btnRaw, btnCopy].forEach(function (n) { toolbar.appendChild(n); });
+            var searchTimer = null;
             cbNull.addEventListener("change", function () { state.hideNull = cbNull.checked; render(); });
             cbAnn.addEventListener("change", function () { state.hideAnnotations = cbAnn.checked; render(); });
-            searchInput.addEventListener("input", function () { state.query = searchInput.value.trim().toLowerCase(); render(); });
+            searchInput.addEventListener("input", function () {
+                var next = searchInput.value.trim().toLowerCase();
+                if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
+                if (!next) { state.query = ""; render(); return; }
+                searchTimer = setTimeout(function () { searchTimer = null; state.query = next; render(); }, 80);
+            });
             btnExpand.addEventListener("click", function () { expandAll(); });
             btnCollapse.addEventListener("click", function () { collapseAll(); });
             btnRaw.addEventListener("click", function () {
@@ -462,7 +468,9 @@
 
                 var children = el("div", { className: "fw-jv-children" });
                 node.appendChild(children);
+                var built = false;
                 var buildChildren = function () {
+                    built = true;
                     children.innerHTML = "";
                     keys.forEach(function (k) {
                         if (!isIndex && skipKey(String(k))) return;
@@ -475,11 +483,15 @@
                         children.appendChild(el("div", { className: "fw-jv-empty", text: jt(lang, "empty") }));
                     }
                 };
-                buildChildren();
-                if (!isOpen) children.style.display = "none";
+                if (isOpen) {
+                    buildChildren();
+                } else {
+                    children.style.display = "none";
+                }
                 row.style.cursor = "pointer";
                 row.addEventListener("click", function () {
                     var open = children.style.display === "none";
+                    if (open && !built) { buildChildren(); }
                     children.style.display = open ? "" : "none";
                     caret.textContent = open ? "▾" : "▸";
                     state.expanded[path] = open;
@@ -517,7 +529,12 @@
             if (state.raw) {
                 var pre = el("pre", { className: "fw-jv-raw" });
                 var rawText = state.text || JSON.stringify(state.data, null, 2);
-                pre.innerHTML = syntaxHighlightJson(rawText);
+                // Avoid freezing the UI thread with regex HTML tokenization on huge (>150 KB) payloads.
+                if (rawText.length > 150000) {
+                    pre.textContent = rawText;
+                } else {
+                    pre.innerHTML = syntaxHighlightJson(rawText);
+                }
                 body.appendChild(pre);
                 return;
             }

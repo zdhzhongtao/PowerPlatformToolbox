@@ -265,7 +265,7 @@ try {
     const sectionCount = await evaluate("document.querySelectorAll('.fw-section').length");
     const hasTrigger = await evaluate("!!document.getElementById('fw-trigger')");
     console.log("items:", itemCount, "sections:", sectionCount, "| in-page trigger present:", hasTrigger);
-    if (itemCount !== 80 || sectionCount !== 7) throw new Error(`unexpected item/section count: ${itemCount}/${sectionCount}`);
+    if (itemCount !== 68 || sectionCount !== 7) throw new Error(`unexpected item/section count: ${itemCount}/${sectionCount}`);
     if (hasTrigger) throw new Error("in-page trigger should not exist");
 
     await sleep(400);
@@ -358,17 +358,6 @@ try {
     const entityText = await evaluate("document.getElementById('fw-popup').innerText");
     const entityValues = await evaluate("[...document.querySelectorAll('#fw-popup input')].map(function(i){return i.value;}).join(' | ')");
     if (!entityText.includes("Entity details") || !entityValues.includes("account") || !entityValues.includes("1")) throw new Error("entity popup unexpected: " + entityText + " | " + entityValues);
-    await evaluate("document.getElementById('fw-popup-ok').click()");
-    await sleep(300);
-
-    await openDock();
-    await evaluate("document.getElementById('fw-action-show-field-value').click()");
-    await waitFor("getComputedStyle(document.getElementById('fw-popup')).display !== 'none'", "peek field popup");
-    await evaluate(`(function(){var i=document.querySelector("#fw-popup input"); i.value='websiteurl'; document.getElementById('fw-popup-ok').click();})()`);
-    await sleep(400);
-    const peekText = await evaluate("document.getElementById('fw-popup').innerText");
-    const peekValues = await evaluate("[...document.querySelectorAll('#fw-popup input')].map(function(i){return i.value;}).join(' | ')");
-    if (!peekText.includes("Control") || !peekValues.includes("www.contoso.example")) throw new Error("peek field popup unexpected: " + peekText + " | " + peekValues);
     await evaluate("document.getElementById('fw-popup-ok').click()");
     await sleep(300);
 
@@ -467,12 +456,13 @@ try {
     await evaluate("document.getElementById('fw-popup-ok').click()");
     await sleep(300);
 
-    // ---- 9. Fill minimum values / refresh subgrids / refresh without save ---
+    // ---- 9. Smart mock fill / refresh subgrids / refresh without save -------
     await openDock();
-    await evaluate("document.getElementById('fw-action-fill-min-values').click()");
-    await sleep(350);
+    await evaluate("window.confirm = function(){ return true; }; document.getElementById('fw-action-smart-fill').click()");
+    await sleep(450);
     const minVals = await evaluate("JSON.stringify(window.__fwMockDefs.filter(function(d){return d.name==='description'||d.name==='emailaddress1';}).map(function(d){return d.value;}))");
-    if (minVals !== JSON.stringify(["Test value", "Test value"])) throw new Error("fill minimum values unexpected: " + minVals);
+    const parsedMinVals = JSON.parse(minVals);
+    if (!parsedMinVals[0] || !/^test_\d+@example\.com$/.test(parsedMinVals[1])) throw new Error("smart mock fill unexpected: " + minVals);
 
     await openDock();
     await evaluate("document.getElementById('fw-action-refresh-subgrids').click()");
@@ -496,7 +486,7 @@ try {
     await cdp2.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     const evaluate2 = makeEval(cdp2);
     const waitFor2 = makeWaitFor(evaluate2);
-    await waitFor2("document.querySelectorAll('.fw-opt-row').length === 80", "options rows");
+    await waitFor2("document.querySelectorAll('.fw-opt-row').length === 68", "options rows");
     await sleep(600);
     const firstGroupTitle = await evaluate2("document.querySelector('.fw-opt-group-title').textContent");
     if (firstGroupTitle !== "Session") throw new Error("options default language unexpected: " + firstGroupTitle);
@@ -506,16 +496,16 @@ try {
 
     // uncheck first action, add a custom command, switch language to zh, then save
     await evaluate2(`(function(){
-        document.getElementById('fw-action-user-info').checked = false;
+        document.getElementById('fw-action-fetch-xml').checked = false;
         document.getElementById('fw-custom-add').click();
         document.querySelector('.fw-custom-name').value = 'My cmd';
         document.querySelector('.fw-custom-code').value = 'window.__fwCustomTest = context.entityName + ":" + formContext.data.entity.getEntityName(); return "done";';
         document.getElementById('fw-opt-lang').value = 'zh';
         document.getElementById('save').click();
     })()`);
-    await waitFor2("document.querySelectorAll('.fw-opt-row').length === 80 && document.querySelector('.fw-opt-group-title') && document.querySelector('.fw-opt-group-title').textContent === '会话'", "options zh reload", 10000);
+    await waitFor2("document.querySelectorAll('.fw-opt-row').length === 68 && document.querySelector('.fw-opt-group-title') && document.querySelector('.fw-opt-group-title').textContent === '会话'", "options zh reload", 10000);
     await sleep(400);
-    const zhState = await evaluate2("JSON.stringify({ lang: document.getElementById('fw-opt-lang').value, firstUnchecked: !document.getElementById('fw-action-user-info').checked, customName: (document.querySelector('.fw-custom-name')||{}).value || '' })");
+    const zhState = await evaluate2("JSON.stringify({ lang: document.getElementById('fw-opt-lang').value, firstUnchecked: !document.getElementById('fw-action-fetch-xml').checked, customName: (document.querySelector('.fw-custom-name')||{}).value || '' })");
     console.log("options after zh save:", zhState);
     if (zhState !== JSON.stringify({ lang: "zh", firstUnchecked: true, customName: "My cmd" })) throw new Error("options state unexpected: " + zhState);
     cdp2.ws.close();
@@ -528,7 +518,7 @@ try {
     if (rootAfterReload) throw new Error("dock was injected automatically after reload (should be on-demand only)");
     await openDock();
     await sleep(300);
-    const zhDock = await evaluate("JSON.stringify({ title: document.querySelector('.fw-section-title').textContent, dimmed: document.getElementById('fw-action-user-info').classList.contains('fw-dim'), customItems: document.querySelectorAll('#fw-section-custom .fw-item').length, customText: (document.querySelector('#fw-section-custom .fw-item .fw-txt')||{}).textContent || '' })");
+    const zhDock = await evaluate("JSON.stringify({ title: document.querySelector('.fw-section-title').textContent, dimmed: document.getElementById('fw-action-fetch-xml').classList.contains('fw-dim'), customItems: document.querySelectorAll('#fw-section-custom .fw-item').length, customText: (document.querySelector('#fw-section-custom .fw-item .fw-txt')||{}).textContent || '' })");
     console.log("zh dock state:", zhDock);
     if (zhDock !== JSON.stringify({ title: "会话", dimmed: true, customItems: 1, customText: "My cmd" })) throw new Error("zh dock state unexpected: " + zhDock);
     await sleep(300);
@@ -549,9 +539,9 @@ try {
     await cdp3.send("Emulation.setDeviceMetricsOverride", { width: 380, height: 800, deviceScaleFactor: 1, mobile: false });
     const evaluate3 = makeEval(cdp3);
     const waitFor3 = makeWaitFor(evaluate3);
-    await waitFor3("document.querySelectorAll('.fw-sp-item').length === 80", "side panel items");
+    await waitFor3("document.querySelectorAll('.fw-sp-item').length === 68", "side panel items");
     await sleep(400);
-    const spState = await evaluate3("JSON.stringify({ title: document.querySelector('.fw-sp-section-title').querySelector('.fw-sp-title-text').textContent, hasHidden: !!document.querySelector('.fw-sp-item[data-action-id=\"fw-action-user-info\"]'), custom: !!document.querySelector('.fw-sp-item[data-action-id=\"fw-action-custom-0\"]'), lang: document.documentElement.lang })");
+    const spState = await evaluate3("JSON.stringify({ title: document.querySelector('.fw-sp-section-title').querySelector('.fw-sp-title-text').textContent, hasHidden: !!document.querySelector('.fw-sp-item[data-action-id=\"fw-action-fetch-xml\"]'), custom: !!document.querySelector('.fw-sp-item[data-action-id=\"fw-action-custom-0\"]'), lang: document.documentElement.lang })");
     console.log("side panel state:", spState);
     if (spState !== JSON.stringify({ title: "会话", hasHidden: false, custom: true, lang: "zh-CN" })) throw new Error("side panel state unexpected: " + spState);
 

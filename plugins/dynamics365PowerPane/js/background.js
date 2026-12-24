@@ -374,57 +374,61 @@ async function detectEnvironment(tabId) {
 }
 
 async function bootstrapDock(tabId) {
-    const htmlResponse = await fetch(api.runtime.getURL("ui/pane.html"));
-    const html = await htmlResponse.text();
-    const settings = await readStoredSettings();
+    // Run independent setup work concurrently to minimize first-open latency.
+    const [html, settings, , hasJQuery] = await Promise.all([
+        fetch(api.runtime.getURL("ui/pane.html")).then((r) => r.text()),
+        readStoredSettings(),
+        api.scripting.insertCSS({
+            target: { tabId: tabId },
+            files: ["ui/css/pane.css"]
+        }),
+        api.scripting.executeScript({
+            target: { tabId: tabId },
+            world: "MAIN",
+            func: probeJQuery
+        })
+    ]);
     const lang = resolveLang(settings.lang);
+    const needsJQuery = !(hasJQuery && hasJQuery[0] && hasJQuery[0].result);
 
-    await api.scripting.insertCSS({
-        target: { tabId: tabId },
-        files: ["ui/css/pane.css"]
-    });
-
-    const inserted = await api.scripting.executeScript({
-        target: { tabId: tabId },
-        func: insertDockMarkup,
-        args: [{
-            html: html,
-            prefs: settings.visibility,
-            custom: settings.custom,
-            lang: lang,
-            theme: settings.theme,
-            envRules: settings.envRules
-        }]
-    });
+    const prepTasks = [
+        api.scripting.executeScript({
+            target: { tabId: tabId },
+            func: insertDockMarkup,
+            args: [{
+                html: html,
+                prefs: settings.visibility,
+                custom: settings.custom,
+                lang: lang,
+                theme: settings.theme,
+                envRules: settings.envRules
+            }]
+        })
+    ];
+    if (needsJQuery) {
+        prepTasks.push(api.scripting.executeScript({
+            target: { tabId: tabId },
+            world: "MAIN",
+            files: ["js/vendor/jquery.min.js"]
+        }));
+    }
+    const [inserted] = await Promise.all(prepTasks);
     if (!(inserted && inserted[0] && inserted[0].result)) {
         throw new Error("dock markup was not inserted");
     }
 
-    // Fallback jQuery for pages that do not ship one.
-    const hasJQuery = await api.scripting.executeScript({
-        target: { tabId: tabId },
-        world: "MAIN",
-        func: probeJQuery
-    });
-    if (!(hasJQuery && hasJQuery[0] && hasJQuery[0].result)) {
-        await api.scripting.executeScript({
+    await Promise.all([
+        api.scripting.executeScript({
             target: { tabId: tabId },
             world: "MAIN",
-            files: ["js/vendor/jquery.min.js"]
-        });
-    }
-
-    await api.scripting.executeScript({
-        target: { tabId: tabId },
-        world: "MAIN",
-        files: ["ui/js/fw-lib.js", "ui/js/pane.js", "ui/js/pane-features.js"]
-    });
-
-    // Isolated-world bridge for custom commands, options and live settings sync.
-    await api.scripting.executeScript({
-        target: { tabId: tabId },
-        files: ["js/bridge.js"]
-    });
+            files: ["ui/js/fw-lib.js", "ui/js/pane.js", "ui/js/pane-features.js"]
+        }),
+        // Isolated-world bridge for custom commands, options and live settings sync.
+        api.scripting.executeScript({
+            target: { tabId: tabId },
+            files: ["js/bridge.js"]
+        })
+    ]);
 }
 
 async function toggleDockOnTab(tab) {

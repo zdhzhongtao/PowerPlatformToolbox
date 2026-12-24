@@ -494,7 +494,7 @@
 
 .fw-scroller {
     display: grid;
-    grid-template-columns: minmax(186px, 1fr) minmax(186px, 1fr) minmax(186px, 1fr) minmax(200px, 1fr) minmax(330px, 1.7fr);
+    grid-template-columns: repeat(5, minmax(195px, 1fr));
     grid-template-rows: auto auto 1fr;
     column-gap: 0;
     row-gap: 0;
@@ -580,14 +580,6 @@
     grid-row: 1 / span 3;
     align-self: stretch;
     border-right: none;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 4px;
-    align-content: start;
-}
-
-#fw-section-navigate .fw-section-title {
-    grid-column: 1 / -1;
 }
 
 #fw-section-custom {

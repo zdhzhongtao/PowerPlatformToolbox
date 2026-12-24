@@ -58,10 +58,6 @@
         <div class="fw-scroller">
             <ul class="fw-section" id="fw-section-session">
                 <li class="fw-section-title" data-zh="会话">Session</li>
-                <li class="fw-item" id="fw-action-user-info" data-keywords="user info profile roles teams account whoami" title="Show the signed-in user, roles and teams">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="9" cy="8" r="3.2"></circle><path d="M3.5 19c.6-3 2.9-4.6 5.5-4.6s4.9 1.6 5.5 4.6"></path><path d="M16 11.2l1.9 1.9 3.3-3.8"></path></svg></span>
-                    <span class="fw-txt" data-zh="用户与角色">User &amp; Roles</span>
-                </li>
                 <li class="fw-item" id="fw-action-fetch-xml" data-keywords="fetch xml query execute soap web api run history" title="Run a FetchXML query and inspect the result">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 7l-4 5 4 5"></path><path d="M16 7l4 5-4 5"></path><path d="M13.5 5l-3 14"></path></svg></span>
                     <span class="fw-txt" data-zh="FetchXML 查询">FetchXML Runner</span>
@@ -70,9 +66,9 @@
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 4l6 6-6 6"></path><path d="M10 20l-6-6 6-6"></path><path d="M4 18h16"></path></svg></span>
                     <span class="fw-txt" data-zh="OData 请求台">OData Playground</span>
                 </li>
-                <li class="fw-item" id="fw-action-env-context" data-keywords="environment context org organization tenant user roles app form json diagnostics copy" title="Environment, context and user information in one panel">
+                <li class="fw-item" id="fw-action-env-context" data-keywords="environment context org organization tenant user info profile roles teams account whoami app form json diagnostics copy" title="Environment, context, signed-in user, roles and teams in one panel">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M3.5 12h17M12 3.5c2.5 2.4 3.8 5.3 3.8 8.5s-1.3 6.1-3.8 8.5c-2.5-2.4-3.8-5.3-3.8-8.5s1.3-6.1 3.8-8.5z"></path></svg></span>
-                    <span class="fw-txt" data-zh="环境与上下文">Environment &amp; Context</span>
+                    <span class="fw-txt" data-zh="环境与用户上下文">Environment &amp; Context</span>
                 </li>
             </ul>
 
@@ -102,11 +98,7 @@
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="8" y="8" width="11" height="11" rx="2"></rect><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"></path><path d="M13.5 11v5M11 13.5h5"></path></svg></span>
                     <span class="fw-txt" data-zh="克隆记录">Clone Record</span>
                 </li>
-                <li class="fw-item" id="fw-action-record-properties" data-keywords="record properties metadata dialog" title="Open the classic record properties dialog">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h10M18 17h2"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="17" r="2"></circle></svg></span>
-                    <span class="fw-txt" data-zh="记录属性">Record Properties</span>
-                </li>
-                <li class="fw-item" id="fw-action-all-fields" data-keywords="all fields columns attributes values table data export json csv patch edit inline" title="Show every column of the current record with its value">
+                <li class="fw-item" id="fw-action-all-fields" data-keywords="all fields columns attributes values table data export json csv patch edit inline peek field value" title="Show every column of the current record with its value and inline PATCH edit">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M9 9v11M15 9v11"></path></svg></span>
                     <span class="fw-txt" data-zh="全部字段">All Fields</span>
                 </li>
@@ -118,7 +110,7 @@
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 12a8 8 0 108-8"></path><path d="M4 4v4h4"></path><path d="M12 8v4l3 2"></path></svg></span>
                     <span class="fw-txt" data-zh="审计历史">Record Audit History</span>
                 </li>
-                <li class="fw-item" id="fw-action-record-access" data-keywords="record access permission principal access share poa owner business unit security" title="Diagnose record permissions, sharing and ownership">
+                <li class="fw-item" id="fw-action-record-access" data-keywords="record access permission principal access share poa owner business unit security properties" title="Diagnose record permissions, sharing and ownership">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l8 3v6c0 4.5-3.4 7.6-8 9-4.6-1.4-8-4.5-8-9V6z"></path><path d="M12 8v5"></path><circle cx="12" cy="15.5" r="0.8" fill="currentColor" stroke="none"></circle></svg></span>
                     <span class="fw-txt" data-zh="记录权限诊断">Record Access</span>
                 </li>
@@ -126,7 +118,7 @@
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5h6v14H4zM14 5h6v14h-6z"></path><path d="M10 12h4"></path></svg></span>
                     <span class="fw-txt" data-zh="双记录对比">Record Diff</span>
                 </li>
-                <li class="fw-item" id="fw-action-recycle-bin" data-keywords="recycle bin deleted records deletedrecords restore recovery" title="Browse soft-deleted records of the current table and restore one from the Recycle Bin">
+                <li class="fw-item" id="fw-action-recycle-bin" data-keywords="recycle bin deleted records fetchxml bin restore recovery" title="Browse soft-deleted records of the current table and restore one from the Recycle Bin">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path><path d="M10 11v6M14 11v6"></path></svg></span>
                     <span class="fw-txt" data-zh="回收站">Recycle Bin</span>
                 </li>
@@ -150,9 +142,9 @@
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 7v10M8.2 9l7.6 6M15.8 9l-7.6 6"></path><path d="M4.5 19.5l15-15"></path></svg></span>
                     <span class="fw-txt" data-zh="清除必填">Clear Required Fields</span>
                 </li>
-                <li class="fw-item" id="fw-action-fill-min-values" data-keywords="fill minimum required values test data sample smart mock email phone url lookup" title="Fill empty required fields with sample values">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8.5 12.5l2.5 2.5 4.5-5"></path></svg></span>
-                    <span class="fw-txt" data-zh="填充最小必填值">Fill Minimum Values</span>
+                <li class="fw-item" id="fw-action-smart-fill" data-keywords="smart mock fill minimum required values test data sample email phone url lookup recommended" title="Smart test data fill: format-aware values for required/recommended fields (email, phone, URL, numbers, lookup)">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"></path><path d="M18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"></path></svg></span>
+                    <span class="fw-txt" data-zh="智能填充数据">Smart Mock Fill</span>
                 </li>
                 <li class="fw-item" id="fw-action-toggle-tabs" data-keywords="toggle expand collapse all tabs sections accordion" title="Expand or collapse every tab on the form (deep links with #tabname open the tab)">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="5" rx="1.5"></rect><rect x="3" y="10.5" width="18" height="5" rx="1.5"></rect><rect x="3" y="17" width="18" height="4" rx="1.5"></rect></svg></span>
@@ -182,10 +174,6 @@
 
             <ul class="fw-section" id="fw-section-inspect">
                 <li class="fw-section-title" data-zh="检查">Inspect</li>
-                <li class="fw-item" id="fw-action-show-field-value" data-keywords="show peek field value control attribute read" title="Read the value and control type of a field">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="5" rx="2"></rect><circle cx="14" cy="15" r="3"></circle><path d="M16.2 17.2L19.5 20.5"></path></svg></span>
-                    <span class="fw-txt" data-zh="查看字段值">Peek Field Value</span>
-                </li>
                 <li class="fw-item" id="fw-action-find-field-in-form" data-keywords="find focus locate field form scroll highlight" title="Locate and focus a field by logical name">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="6.5"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"></circle></svg></span>
                     <span class="fw-txt" data-zh="查找字段">Find Field</span>
@@ -222,7 +210,7 @@
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4"></path></svg></span>
                     <span class="fw-txt" data-zh="查找字段快捷链接">Lookup Quick Links</span>
                 </li>
-                <li class="fw-item" id="fw-action-table-metadata" data-keywords="metadata relationships alternate keys calculated rollup formula columns field dependencies retrieve dependencies" title="Table metadata: relationships, alternate keys, calculated/rollup/formula columns and field dependencies">
+                <li class="fw-item" id="fw-action-table-metadata" data-keywords="metadata relationships alternate keys calculated rollup formula columns field dependencies retrieve dependencies table type" title="Table metadata: relationships, alternate keys, calculated/rollup/formula columns, table type and field dependencies">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="7" height="7" rx="1.5"></rect><rect x="14" y="4" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><path d="M10 7.5h4M7.5 11v3"></path></svg></span>
                     <span class="fw-txt" data-zh="表元数据">Table Metadata</span>
                 </li>
@@ -233,6 +221,10 @@
                 <li class="fw-item" id="fw-action-plugin-steps" data-keywords="plugin steps sdkmessageprocessingsteps images filtering attributes stage mode rank disable enable" title="Inspect plugin steps and pre/post images registered on the current table, reverse-lookup a field and toggle step state">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9 3h6v4H9zM9 17h6v4H9z"></path><path d="M12 7v4M12 13v4"></path><circle cx="12" cy="12" r="2"></circle></svg></span>
                     <span class="fw-txt" data-zh="插件步骤与映像">Plugin Steps</span>
+                </li>
+                <li class="fw-item" id="fw-action-plugin-trace" data-keywords="plugin trace log plugintracelogs exception message block stack trace timing" title="Query plugin trace logs with filters and inspect the message block / exception details">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 4h14v16H5z"></path><path d="M8 8h8M8 12h8M8 16h5"></path></svg></span>
+                    <span class="fw-txt" data-zh="插件跟踪日志">Plugin Trace Logs</span>
                 </li>
                 <li class="fw-item" id="fw-action-modern-commands" data-keywords="modern commands appactions command designer power fx visible onselect button bar ribbondebug" title="Inspect Modern Commands configured in App Actions (location, Power Fx visibility, OnSelect formula or JS)">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M6 15h4M12 15h6M6 9h12"></path></svg></span>
@@ -254,93 +246,49 @@
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 6h13M8 12h13M8 18h13"></path><circle cx="4" cy="6" r="1.1" fill="currentColor" stroke="none"></circle><circle cx="4" cy="12" r="1.1" fill="currentColor" stroke="none"></circle><circle cx="4" cy="18" r="1.1" fill="currentColor" stroke="none"></circle></svg></span>
                     <span class="fw-txt" data-zh="打开实体列表">Open Entity List</span>
                 </li>
+                <li class="fw-item" id="fw-action-view-tools" data-keywords="grid view fetchxml savedquery userquery quick find search columns open view new window" title="Grid / view tools: extract the current view FetchXML, quick find columns, open view in new window">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M9 9v11M14 14l2 2 3-3"></path></svg></span>
+                    <span class="fw-txt" data-zh="视图工具">Grid / View Tools</span>
+                </li>
                 <li class="fw-item" id="fw-action-open-advanced-find" data-keywords="advanced find query search" title="Open Advanced Find">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L20.5 20.5"></path><path d="M8 10.5h5M10.5 8v5"></path></svg></span>
                     <span class="fw-txt" data-zh="高级查找">Advanced Find</span>
-                </li>
-                <li class="fw-item" id="fw-action-open-entity-editor" data-keywords="entity editor metadata designer solutions" title="Open the classic entity editor">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l8 4.5-8 4.5-8-4.5z"></path><path d="M4 12l8 4.5 8-4.5"></path><path d="M4 16.5L12 21l8-4.5"></path></svg></span>
-                    <span class="fw-txt" data-zh="实体编辑器">Entity Editor</span>
                 </li>
                 <li class="fw-item" id="fw-action-open-form-editor" data-keywords="form editor designer layout power apps maker cloud 21vianet" title="Open the form in the Power Apps maker form editor (cloud-aware)">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M8 9v11"></path><path d="M12 13h6M12 16h4"></path></svg></span>
                     <span class="fw-txt" data-zh="表单设计器">Open Form Editor</span>
                 </li>
-                <li class="fw-item" id="fw-action-cloud-portal" data-keywords="maker portal power platform admin center power automate cloud global 21vianet gcc portal" title="Open Maker / Power Platform admin / Power Automate in the right cloud (Global, 21Vianet, GCC)">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 18a4 4 0 010-8 6 6 0 0111.5-1.5A3.5 3.5 0 0118 18z"></path></svg></span>
-                    <span class="fw-txt" data-zh="多云导航中心">Cloud Portal</span>
-                </li>
-                <li class="fw-item" id="fw-action-solution-layers" data-keywords="solution layers msdyn_componentlayer managed unmanaged active layer form table" title="Show managed / unmanaged solution layers of the current table or form">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg></span>
-                    <span class="fw-txt" data-zh="解决方案层">Solution Layers</span>
-                </li>
-                <li class="fw-item" id="fw-action-solutions" data-keywords="solutions list organization unmanaged managed" title="Open the solutions list">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"></path><path d="M4 7.5l8 4.5 8-4.5M12 12v9"></path></svg></span>
-                    <span class="fw-txt" data-zh="解决方案">Solutions</span>
-                </li>
-                <li class="fw-item" id="fw-action-solution-by-name" data-keywords="open solution by uniquename search solutions direct" title="Search solutions and open one directly by unique name">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"></path><path d="M10 12l2 2 4-4"></path></svg></span>
-                    <span class="fw-txt" data-zh="按名称打开解决方案">Open Solution by Name</span>
-                </li>
-                <li class="fw-item" id="fw-action-solution-history" data-keywords="solution history msdyn_solutionhistory import deployment history" title="Open Solution History (import history)">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 12a8 8 0 108-8"></path><path d="M4 4v4h4"></path><path d="M12 8v4l3 2"></path></svg></span>
-                    <span class="fw-txt" data-zh="解决方案历史">Solution History</span>
-                </li>
-                <li class="fw-item" id="fw-action-env-vars" data-keywords="environment variables environmentvariabledefinitions current value edit" title="Inspect and update environment variables">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 7h16M4 12h16M4 17h10"></path><circle cx="8" cy="7" r="2" fill="currentColor" stroke="none"></circle><circle cx="14" cy="12" r="2" fill="currentColor" stroke="none"></circle><circle cx="8" cy="17" r="2" fill="currentColor" stroke="none"></circle></svg></span>
-                    <span class="fw-txt" data-zh="环境变量">Environment Variables</span>
-                </li>
-                <li class="fw-item" id="fw-action-plugin-trace" data-keywords="plugin trace log plugintracelogs exception message block stack trace timing" title="Query plugin trace logs with filters and inspect the message block / exception details">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 4h14v16H5z"></path><path d="M8 8h8M8 12h8M8 16h5"></path></svg></span>
-                    <span class="fw-txt" data-zh="插件跟踪日志">Plugin Trace Logs</span>
-                </li>
-                <li class="fw-item" id="fw-action-view-tools" data-keywords="grid view fetchxml savedquery userquery quick find search columns open view new window" title="Grid / view tools: extract the current view FetchXML, quick find columns, open view in new window">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M9 9v11M14 14l2 2 3-3"></path></svg></span>
-                    <span class="fw-txt" data-zh="视图工具">Grid / View Tools</span>
-                </li>
-                <li class="fw-item" id="fw-action-system-jobs" data-keywords="system jobs asyncoperation workflows background" title="Open System Jobs">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.5 2"></path></svg></span>
-                    <span class="fw-txt" data-zh="系统作业">System Jobs</span>
-                </li>
-                <li class="fw-item" id="fw-action-security" data-keywords="security users roles systemuser permissions" title="Open the users list (Security)">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l8 3v6c0 4.5-3.4 7.6-8 9-4.6-1.4-8-4.5-8-9V6z"></path><path d="M9 12l2.2 2.2L15.5 10"></path></svg></span>
-                    <span class="fw-txt" data-zh="用户与安全">Security</span>
-                </li>
-                <li class="fw-item" id="fw-action-mailboxes" data-keywords="mailboxes email exchange" title="Open Mailboxes">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3.5 7l8.5 6 8.5-6"></path></svg></span>
-                    <span class="fw-txt" data-zh="邮箱">Mailboxes</span>
-                </li>
-                <li class="fw-item" id="fw-action-crm-diagnostics" data-keywords="diagnostics diag performance trace page" title="Open the diagnostics page">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 12h4l2-5 4 10 2-5h6"></path></svg></span>
-                    <span class="fw-txt" data-zh="诊断页面">Diagnostics Page</span>
-                </li>
-                <li class="fw-item" id="fw-action-performance-center" data-keywords="performance center timing metrics toggle" title="Toggle the built-in Performance Center">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 16a8 8 0 0116 0"></path><path d="M12 16l4-5"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg></span>
-                    <span class="fw-txt" data-zh="性能中心">Performance Center</span>
-                </li>
-                <li class="fw-item" id="fw-action-mobile-client" data-keywords="mobile client phone app nga" title="Open the mobile client">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="7" y="3" width="10" height="18" rx="2.5"></rect><path d="M10.5 17.5h3"></path></svg></span>
-                    <span class="fw-txt" data-zh="移动客户端">Mobile Client</span>
-                </li>
-                <li class="fw-item" id="fw-action-home" data-keywords="home main start page" title="Open the Dynamics 365 home page">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 11l8-7 8 7"></path><path d="M6 10v9h12v-9"></path><path d="M10 19v-5h4v5"></path></svg></span>
-                    <span class="fw-txt" data-zh="主页">Home</span>
-                </li>
-                <li class="fw-item" id="fw-action-working-solution" data-keywords="working solution unmanaged context anchor picker default solution" title="Pick the unmanaged Solution you are currently working on; designer links carry its solutionId">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"></path><path d="M9 12l2 2 4-4"></path></svg></span>
-                    <span class="fw-txt" data-zh="当前工作 Solution">Working Solution</span>
+                <li class="fw-item" id="fw-action-table-design" data-keywords="table designer entity editor columns forms views relationships keys business rules commands data global choices maker" title="Jump to the current table's designer surfaces: Columns, Forms, Views, Relationships, Keys, Business Rules, Commands, Data and Global Choices (classic fallback on OP)">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M9 4v16"></path><path d="M13 13h5M13 16h3"></path></svg></span>
+                    <span class="fw-txt" data-zh="当前表设计器">Table Designers</span>
                 </li>
                 <li class="fw-item" id="fw-action-model-driven-app" data-keywords="model driven app designer sitemap navigation appmodule command designer" title="Open the current Model-Driven App in the modern App Designer, Command Designer or app list">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 8h18M8 8v12"></path><path d="M11 12h7M11 15h5"></path></svg></span>
                     <span class="fw-txt" data-zh="模型驱动应用设计器">Model-Driven App</span>
                 </li>
-                <li class="fw-item" id="fw-action-table-design" data-keywords="table designer columns forms views relationships keys business rules commands data global choices maker" title="Jump to the current table's designer surfaces: Columns, Forms, Views, Relationships, Keys, Business Rules, Commands, Data and Global Choices">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M9 4v16"></path><path d="M13 13h5M13 16h3"></path></svg></span>
-                    <span class="fw-txt" data-zh="当前表设计器">Table Designers</span>
+                <li class="fw-item" id="fw-action-solutions" data-keywords="solutions list organization unmanaged managed working solution open by uniquename search publish all" title="Search solutions, set Working Solution and Publish All Customizations">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"></path><path d="M4 7.5l8 4.5 8-4.5M12 12v9"></path></svg></span>
+                    <span class="fw-txt" data-zh="解决方案 / 工作区">Solutions</span>
                 </li>
-                <li class="fw-item" id="fw-action-security-hub" data-keywords="security roles users teams business units column security profiles application users ppac settings features audit email capacity backups classic advanced settings" title="One-stop Security & Power Platform Admin Center settings hub (modern editors + classic fallback)">
+                <li class="fw-item" id="fw-action-solution-history" data-keywords="solution history msdyn_solutionhistory import deployment history" title="Open Solution History (import history)">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 12a8 8 0 108-8"></path><path d="M4 4v4h4"></path><path d="M12 8v4l3 2"></path></svg></span>
+                    <span class="fw-txt" data-zh="解决方案历史">Solution History</span>
+                </li>
+                <li class="fw-item" id="fw-action-cloud-portal" data-keywords="maker portal power platform admin center power automate cloud global 21vianet gcc portal" title="Open Maker / Power Platform admin / Power Automate in the right cloud (Global, 21Vianet, GCC)">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 18a4 4 0 010-8 6 6 0 0111.5-1.5A3.5 3.5 0 0118 18z"></path></svg></span>
+                    <span class="fw-txt" data-zh="多云导航中心">Cloud Portal</span>
+                </li>
+                <li class="fw-item" id="fw-action-security-hub" data-keywords="security roles users teams business units column security profiles application users ppac settings features audit email mailboxes capacity backups classic advanced settings" title="One-stop Security & Power Platform Admin Center settings hub (modern editors + classic fallback)">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l8 3v6c0 4.5-3.4 7.6-8 9-4.6-1.4-8-4.5-8-9V6z"></path><path d="M9 12l2.2 2.2L15.5 10"></path></svg></span>
                     <span class="fw-txt" data-zh="安全与 PPAC 设置中心">Security &amp; PPAC Hub</span>
+                </li>
+                <li class="fw-item" id="fw-action-system-jobs" data-keywords="system jobs asyncoperation workflows background" title="Open System Jobs">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.5 2"></path></svg></span>
+                    <span class="fw-txt" data-zh="系统作业">System Jobs</span>
+                </li>
+                <li class="fw-item" id="fw-action-performance-center" data-keywords="performance center timing metrics diagnostics toggle" title="Toggle the built-in Performance Center">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 16a8 8 0 0116 0"></path><path d="M12 16l4-5"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg></span>
+                    <span class="fw-txt" data-zh="性能中心">Performance Center</span>
                 </li>
             </ul>
 
@@ -350,13 +298,17 @@
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 6l-5 6 5 6"></path><path d="M16 6l5 6-5 6"></path></svg></span>
                     <span class="fw-txt" data-zh="代码片段生成">Code Snippets</span>
                 </li>
-                <li class="fw-item" id="fw-action-smart-fill" data-keywords="smart mock fill test data email phone url lookup recommended fill minimum values" title="Smart test data fill: format-aware values for email, phone, URL, numbers and lookup records">
-                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"></path><path d="M18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"></path></svg></span>
-                    <span class="fw-txt" data-zh="智能填充数据">Smart Mock Fill</span>
-                </li>
                 <li class="fw-item" id="fw-action-custom-api-console" data-keywords="custom api low code plugin power fx fxexpressions test invoke request parameters" title="List Custom APIs and Low-Code Plugins, generate a request template and invoke them">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 7l-4 5 4 5"></path><path d="M16 7l4 5-4 5"></path><path d="M12 5v14"></path></svg></span>
                     <span class="fw-txt" data-zh="Custom API 测试台">Custom API Console</span>
+                </li>
+                <li class="fw-item" id="fw-action-env-vars" data-keywords="environment variables environmentvariabledefinitions current value edit" title="Inspect and update environment variables">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 7h16M4 12h16M4 17h10"></path><circle cx="8" cy="7" r="2" fill="currentColor" stroke="none"></circle><circle cx="14" cy="12" r="2" fill="currentColor" stroke="none"></circle><circle cx="8" cy="17" r="2" fill="currentColor" stroke="none"></circle></svg></span>
+                    <span class="fw-txt" data-zh="环境变量">Environment Variables</span>
+                </li>
+                <li class="fw-item" id="fw-action-solution-layers" data-keywords="solution layers msdyn_componentlayers managed unmanaged active layer form table" title="Show managed / unmanaged solution layers of the current table, form or field">
+                    <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg></span>
+                    <span class="fw-txt" data-zh="解决方案层">Solution Layers</span>
                 </li>
                 <li class="fw-item" id="fw-action-alm-check" data-keywords="connection references unbound cloud flows off draft alm release self check deployment" title="Scan unbound connection references and Off / Draft Cloud Flows before a release">
                     <span class="fw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"></path></svg></span>

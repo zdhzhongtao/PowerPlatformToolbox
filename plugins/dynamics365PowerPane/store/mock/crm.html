@@ -293,6 +293,9 @@
         if (version === "v9.2") return jsonResponse({ UserId: "6d4c2b1a-0000-4000-8000-000000000001" });
         return jsonResponse({ error: { message: "not found" } }, 404);
       }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')?$select=EntitySetName,PrimaryIdAttribute,PrimaryNameAttribute") === 0) {
+        return jsonResponse({ EntitySetName: "accounts", PrimaryIdAttribute: "accountid", PrimaryNameAttribute: "name" });
+      }
       if (path.indexOf("EntityDefinitions(LogicalName='account')?$select=EntitySetName") === 0) return jsonResponse({ EntitySetName: "accounts" });
       if (path.indexOf("EntityDefinitions(LogicalName='contact')?$select=EntitySetName") === 0) return jsonResponse({ EntitySetName: "contacts" });
       if (path.indexOf("EntityDefinitions(LogicalName='contact')?$select=PrimaryNameAttribute") === 0) return jsonResponse({ PrimaryNameAttribute: "fullname" });
@@ -469,7 +472,15 @@
       }
       if (path.indexOf("userqueries?") === 0) return jsonResponse({ value: [] });
 
-      if (path.indexOf("accounts?fetchXml=") === 0) return jsonResponse({ value: [{ name: "Contoso Ltd.", accountnumber: "ACC-00142" }, { name: "Fabrikam, Inc.", accountnumber: "ACC-00187" }] });
+      if (path.indexOf("accounts?fetchXml=") === 0) {
+        var decodedFx = decodeURIComponent(path);
+        if (decodedFx.indexOf('datasource="bin"') > -1 || decodedFx.indexOf("datasource='bin'") > -1) {
+          return jsonResponse({ value: [
+            { accountid: "11111111-2222-3333-4444-555555555555", name: "Deleted Contoso", modifiedon: "2026-01-06T09:30:00Z", "modifiedon@OData.Community.Display.V1.FormattedValue": "2026/1/6 09:30", _modifiedby_value: "6d4c2b1a-0000-4000-8000-000000000001", "_modifiedby_value@OData.Community.Display.V1.FormattedValue": "Wade Zhong" }
+          ] });
+        }
+        return jsonResponse({ value: [{ name: "Contoso Ltd.", accountnumber: "ACC-00142" }, { name: "Fabrikam, Inc.", accountnumber: "ACC-00187" }] });
+      }
       if (path.indexOf("accounts(") === 0 && options && options.method === "PATCH") {
         window.__fwMockPatch.push({ url: u, body: options.body });
         return Promise.resolve(new Response(null, { status: 204 }));
@@ -570,23 +581,32 @@
         }
         return jsonResponse({ value: [{ customapirequestparameterid: "p-1", uniquename: "Reason", displayname: "Reason", type: 10, isoptional: false, _customapiid_value: "api-1" }] });
       }
-      if (path.indexOf("fxexpressions?") === 0) return jsonResponse({ value: [{ fxexpressionid: "fx-1", name: "Account Score", category: 0, state: 0, primaryentity: "account" }] });
+      if (path.indexOf("fxexpressions?") === 0) {
+        if (/primaryentity|unique_name|compiledfunction|parammapping/.test(decodeURIComponent(path))) {
+          return jsonResponse({ error: { message: "Invalid column name on fxexpression." } }, 400);
+        }
+        return jsonResponse({ value: [{ fxexpressionid: "fx-1", name: "Account Score", uniquename: "contoso_AccountScore", category: 0, statecode: 0, entitylogicalname: "account" }] });
+      }
       if (path.indexOf("appactions?") === 0) {
         return jsonResponse({ value: [{ appactionid: "act-1", name: "contoso_ApproveButton", uniquename: "contoso_ApproveButton", buttonlabeltext: "Approve", location: "Mscrm.Form.account.MainTab", type: 0, visible: "Self.Selected.Item.industrycode = 11", onselect: "Patch(Accounts, Self.Selected.Item, {description: \"Approved\"})", contextentity: "account" }] });
       }
-      if (path.indexOf("deletedrecords?") === 0) {
-        return jsonResponse({ value: [{ deletedrecordid: "dr-1", name: "Deleted Contoso", deletedon: "2026-01-06T09:30:00Z", deletedby: "Wade Zhong", recordid: "11111111-2222-3333-4444-555555555555", entityreference: "account" }] });
+      if (path.indexOf("deletedrecords?") === 0 || path === "deletedrecords") {
+        return jsonResponse({ error: { message: "Resource not found for the segment 'deletedrecords'." } }, 404);
       }
       if (path.indexOf("connectionreferences?") === 0) {
         return jsonResponse({ value: [{ connectionreferenceid: "cr-1", connectionreferencelogicalname: "contoso_sharedcommondataserviceforapps", connectionreferencedisplayname: "Dataverse", connectorid: "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps", statecode: 0, statuscode: 1 }] });
       }
       if (path.indexOf("solutions?") === 0) {
-        if (/[=,]publisherid([,&]|$)/.test(path.split("&$expand=")[0])) {
+        var solSelectPart = path.split("&$expand=")[0];
+        if (/[=,]publisherid([,&]|$)/.test(solSelectPart)) {
           return jsonResponse({ error: { message: "Navigation property 'publisherid' cannot be in $select." } }, 400);
         }
+        if (/[=,]isdefault([,&]|$)/.test(solSelectPart)) {
+          return jsonResponse({ error: { message: "Could not find a property named 'isdefault' on type 'Microsoft.Dynamics.CRM.solution'." } }, 400);
+        }
         return jsonResponse({ value: [
-          { solutionid: "sol-1", uniquename: "Default", friendlyname: "Default Solution", version: "1.0.0.0", ismanaged: false, isdefault: true },
-          { solutionid: "sol-2", uniquename: "ContosoCore", friendlyname: "Contoso Core", version: "1.2.3.4", ismanaged: false, isdefault: false, publisherid: { friendlyname: "Contoso", customizationprefix: "contoso" } }
+          { solutionid: "fd140aaf-4df4-11dd-bd17-0019b9312238", uniquename: "Default", friendlyname: "Default Solution", version: "1.0.0.0", ismanaged: false, isvisible: true },
+          { solutionid: "sol-2", uniquename: "ContosoCore", friendlyname: "Contoso Core", version: "1.2.3.4", ismanaged: false, isvisible: true, publisherid: { friendlyname: "Contoso", customizationprefix: "contoso" } }
         ] });
       }
       if (path.indexOf("appmodules(") === 0) return jsonResponse({ appmoduleid: "5286efdd-523c-419f-805a-851e2a108a51", name: "Sales Hub", uniquename: "Contoso_SalesHub", clienttype: 1 });
