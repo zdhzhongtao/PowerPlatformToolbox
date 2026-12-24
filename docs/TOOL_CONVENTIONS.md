@@ -17,3 +17,8 @@
 
 - 资源与接口统一使用相对路径（`./styles.css`、`./api/...`），兼容独立运行与 `/plugins/<id>/` 挂载。
 - 页面就绪后发送 `window.parent.postMessage({ type: 'toolbox:ready' }, window.location.origin)`，监听 `toolbox:connection-changed` / `toolbox:theme-changed`；触发全局连接器发送 `{ type: 'toolbox:open-connection-manager' }`。
+
+## 4. 版本号规范
+
+- **未经明确允许，严禁升级主版本号（Major）或中间版本号（Minor，例如 `1.4.x` → `1.5.0`），日常迭代与修复只允许升级最低位版本号（Patch，例如 `1.5.0` → `1.5.1`）**。
+- 升级版本号时需同步更新对应插件的 `plugin.json`、`manifest.json`（浏览器扩展）、`package.json`（如有）及相关文档。

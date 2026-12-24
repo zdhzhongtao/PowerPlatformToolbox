@@ -81,6 +81,8 @@ Dataverse / Dynamics 365 表单开发者浏览器扩展（Edge / Chrome，MV3）
 
 ## 打包 / 构建
 
+> **版本号规范**：未经项目负责人明确允许，**禁止升级主版本号或中间版本号，日常更新只允许升级最低位（Patch）版本号**（如 `1.5.0` → `1.5.1`），并保持 `manifest.json`、`plugin.json`、`README.md`、`store/LISTING.md` 同步。
+
 ```powershell
 # 在 plugins\dynamics365PowerPane 目录执行
 node build.mjs
