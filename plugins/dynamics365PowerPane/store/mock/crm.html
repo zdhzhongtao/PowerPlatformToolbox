@@ -34,7 +34,6 @@
   .field label { display: block; font-size: 12px; color: #5b6b82; margin-bottom: 4px; }
   .field label .req { color: #c4314b; margin-right: 2px; }
   .field .val { height: 32px; border: 1px solid #cdd5e0; border-radius: 3px; background: #fff; display: flex; align-items: center; padding: 0 9px; font-size: 13px; color: #1f2937; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .field .val.disabled { background: #f1f3f6; color: #667085; }
   .field .val.link { color: #0f6cbd; }
   .subhead { grid-column: 1 / -1; font-size: 13px; font-weight: 600; color: #1b2a44; margin: 12px 0 4px; padding-top: 12px; border-top: 1px solid #edf0f5; }
 </style>
@@ -100,38 +99,76 @@
 
 <script>
 (function () {
-  function makeAttr(name, value) {
+  var params = new URLSearchParams(location.search);
+  if (params.get("nowaffle") === "1") {
+    var w = document.querySelector("button[data-id=officewaffle]");
+    if (w) w.remove();
+  }
+  if (params.get("bare") === "1") {
+    var tb = document.querySelector("[data-id=topBar]");
+    if (tb) tb.remove();
+  }
+
+  function makeAttr(d) {
     return {
-      getName: function () { return name; },
-      getValue: function () { return value; },
-      getIsDirty: function () { return name === "phone1"; },
-      getAttributeType: function () { return "string"; },
-      getText: function () { return String(value); },
-      setRequiredLevel: function () {}
+      getName: function () { return d.name; },
+      getValue: function () { return d.value; },
+      setValue: function (v) { d.value = v; },
+      getIsDirty: function () { return !!d.dirty; },
+      getAttributeType: function () { return d.attrType || "string"; },
+      getText: function () { return d.text !== undefined ? d.text : String(d.value); },
+      getRequiredLevel: function () { return d.required ? "required" : "none"; },
+      setRequiredLevel: function (level) { d.required = level === "required"; },
+      getLookupTypes: function () { return d.lookupTypes || ["contact"]; },
+      getMaxLength: function () { return d.attrType === "string" || d.attrType === "memo" ? 100 : 0; }
     };
   }
+
   var defs = [
-    { name: "name", label: "Account Name", type: "standard", value: "Contoso Ltd." },
-    { name: "accountnumber", label: "Account Number", type: "standard", value: "ACC-00142" },
-    { name: "primarycontactid", label: "Primary Contact", type: "lookup", value: [{ id: "{8f1e2c3d-4a5b-4c6d-9e7f-0a1b2c3d4e5f}", name: "Maya Chen", entityType: "contact", type: "2" }] },
-    { name: "telephone1", label: "Phone", type: "standard", value: "+1 (425) 555-0142" },
-    { name: "websiteurl", label: "Website", type: "standard", value: "https://www.contoso.example" },
-    { name: "industrycode", label: "Industry", type: "optionset", value: 11 }
+    { name: "name", label: "Account Name", type: "standard", attrType: "string", value: "Contoso Ltd.", required: true },
+    { name: "accountnumber", label: "Account Number", type: "standard", attrType: "string", value: "ACC-00142" },
+    { name: "primarycontactid", label: "Primary Contact", type: "lookup", attrType: "lookup", value: [{ id: "{8f1e2c3d-4a5b-4c6d-9e7f-0a1b2c3d4e5f}", name: "Maya Chen", entityType: "contact", type: "2" }] },
+    { name: "telephone1", label: "Phone", type: "standard", attrType: "string", value: "+1 (425) 555-0142", dirty: true },
+    { name: "websiteurl", label: "Website", type: "standard", attrType: "string", value: "https://www.contoso.example" },
+    { name: "industrycode", label: "Industry", type: "optionset", attrType: "optionset", value: 11, text: "Technology" },
+    { name: "description", label: "Description", type: "standard", attrType: "memo", value: "", required: true },
+    { name: "emailaddress1", label: "Email", type: "standard", attrType: "string", value: "", required: true }
   ];
+  window.__fwMockDefs = defs;
+
+  var attrs = defs.map(makeAttr);
+
   var controls = defs.map(function (d) {
-    return {
+    var control = {
       getName: function () { return d.name; },
       getLabel: function () { return d.label; },
       setLabel: function (l) { d.label = l; },
       getControlType: function () { return d.type; },
-      getAttribute: function () { return makeAttr(d.name, d.value); },
-      setDisabled: function () {},
-      setVisible: function () {},
-      getVisible: function () { return true; },
+      getAttribute: function () { return attrs[defs.indexOf(d)]; },
+      setDisabled: function (v) { window.__fwDisabled = v; },
+      setVisible: function (v) { window.__fwVisible = v; },
+      getVisible: function () { return !window.__fwHidden; },
+      getDisabled: function () { return false; },
       setFocus: function () {},
-      clearNotification: function () {}
+      clearNotification: function () {},
+      refresh: function () {}
     };
+    if (d.type === "optionset") {
+      d._options = [{ value: null, text: "---" }, { value: 1, text: "A" }, { value: 11, text: "Technology" }];
+      control.getOptions = function () { return d._options.slice(); };
+      control.removeOption = function (val) {
+        d._options = d._options.filter(function (o) { return o.value !== val; });
+      };
+      control.addOption = function (opt) { d._options.push(opt); };
+    }
+    return control;
   });
+  controls.push({
+    getName: function () { return "orders_grid"; },
+    getControlType: function () { return "subgrid"; },
+    refresh: function () { window.__fwSubgridRefreshed = (window.__fwSubgridRefreshed || 0) + 1; }
+  });
+
   var clientUrl = "https://contoso.crm.dynamics.com";
   window.Xrm = {
     Page: {
@@ -139,15 +176,28 @@
         entity: {
           getEntityName: function () { return "account"; },
           getId: function () { return "3f2a9c1e-8b4d-4c2a-9e71-5d0f6a1b2c3d"; },
-          attributes: { forEach: function () {} }
+          attributes: attrs,
+          addOnSave: function (cb) { window.__fwOnSaveHandler = cb; }
         },
-        refresh: function () {}
+        refresh: function (save) { window.__fwRefreshArg = save; return Promise.resolve(); }
       },
       ui: {
         controls: { forEach: function (fn) { controls.forEach(fn); } },
-        tabs: { forEach: function () {} },
+        tabs: {
+          _list: null,
+          getAll: function () {
+            if (this._list) { return this._list; }
+            this._list = [
+              { getName: function () { return "summary"; }, getVisible: function () { return true; }, setVisible: function () {}, getDisplayState: function () { return "expanded"; }, setDisplayState: function (s) { this._state = s; window.__fwTabState = s; }, sections: { getAll: function () { return []; } } },
+              { getName: function () { return "details"; }, getVisible: function () { return true; }, setVisible: function () {}, getDisplayState: function () { return "expanded"; }, setDisplayState: function (s) { this._state = s; window.__fwTabState = s; }, sections: { getAll: function () { return []; } } }
+            ];
+            return this._list;
+          },
+          forEach: function (fn) { this.getAll().forEach(fn); }
+        },
         refreshRibbon: function () {},
-        getFormType: function () { return 2; }
+        getFormType: function () { return 2; },
+        formSelector: { getCurrentItem: function () { return { getId: function () { return "form-1"; } }; } }
       },
       context: {
         getClientUrl: function () { return clientUrl; },
@@ -167,13 +217,382 @@
       getGlobalContext: function () {
         return {
           userSettings: { userId: "6d4c2b1a-0000-4000-8000-000000000001", userName: "Wade Zhong" },
-          organizationSettings: { uniqueName: "Contoso" },
-          getClientUrl: function () { return clientUrl; }
+          organizationSettings: { uniqueName: "Contoso", bapEnvironmentId: "env-123", organizationId: "org-123", tenantId: "tenant-123", version: "9.2.2501.10" },
+          getClientUrl: function () { return clientUrl; },
+          getCurrentAppProperties: function () { return Promise.resolve({ appId: "5286efdd-523c-419f-805a-851e2a108a51" }); }
         };
       }
     },
-    Navigation: { openUrl: function () {} },
+    Navigation: { openUrl: function (u) { window.__fwOpenedUrl = u; } },
     Internal: { getEntityCode: function () { return "1"; } }
+  };
+
+  // ---- fake Web API for offline end-to-end tests --------------------------
+  var realFetch = window.fetch ? window.fetch.bind(window) : null;
+  function jsonResponse(obj, status) {
+    return Promise.resolve(new Response(JSON.stringify(obj), { status: status || 200, headers: { "Content-Type": "application/json" } }));
+  }
+  var mockAttributes = [
+    { LogicalName: "name", DisplayName: { UserLocalizedLabel: { Label: "Account Name" } }, AttributeType: "String" },
+    { LogicalName: "accountnumber", DisplayName: { UserLocalizedLabel: { Label: "Account Number" } }, AttributeType: "String" },
+    { LogicalName: "primarycontactid", DisplayName: { UserLocalizedLabel: { Label: "Primary Contact" } }, AttributeType: "Lookup" },
+    { LogicalName: "telephone1", DisplayName: { UserLocalizedLabel: { Label: "Phone" } }, AttributeType: "String" },
+    { LogicalName: "websiteurl", DisplayName: { UserLocalizedLabel: { Label: "Website" } }, AttributeType: "String" },
+    { LogicalName: "industrycode", DisplayName: { UserLocalizedLabel: { Label: "Industry" } }, AttributeType: "Picklist" },
+    { LogicalName: "description", DisplayName: { UserLocalizedLabel: { Label: "Description" } }, AttributeType: "Memo" },
+    { LogicalName: "createdon", DisplayName: { UserLocalizedLabel: { Label: "Created On" } }, AttributeType: "DateTime" }
+  ];
+  var mockExtendedAttributes = mockAttributes.concat([
+    { LogicalName: "contoso_tier", DisplayName: { UserLocalizedLabel: { Label: "Contoso Tier" } }, AttributeType: "Picklist" },
+    { LogicalName: "donotemail", DisplayName: { UserLocalizedLabel: { Label: "Do not allow Emails" } }, AttributeType: "Boolean" },
+    { LogicalName: "statuscode", DisplayName: { UserLocalizedLabel: { Label: "Status Reason" } }, AttributeType: "Status" }
+  ]);
+  // Derived option set metadata fetched via the typed attribute casts ($expand=OptionSet).
+  var mockOptionSets = {
+    industrycode: { IsGlobal: false, Options: [
+      { Value: 1, Label: { UserLocalizedLabel: { Label: "Accounting" } }, Color: "#0070D2" },
+      { Value: 11, Label: { UserLocalizedLabel: { Label: "Technology" } }, Color: "#00B294" },
+      { Value: 22, Label: { UserLocalizedLabel: { Label: "Manufacturing" } }, Color: null }
+    ] },
+    contoso_tier: { IsGlobal: false, Options: [
+      { Value: 100000000, Label: { UserLocalizedLabel: { Label: "Gold" } }, Color: "#FFB900" },
+      { Value: 100000001, Label: { UserLocalizedLabel: { Label: "Silver" } }, Color: "#767676" }
+    ] },
+    statuscode: { IsGlobal: false, Options: [
+      { Value: 1, Label: { UserLocalizedLabel: { Label: "Active" } }, Color: "#0000ff" },
+      { Value: 2, Label: { UserLocalizedLabel: { Label: "Inactive" } }, Color: null }
+    ] },
+    donotemail: { IsGlobal: false, TrueOption: { Value: true, Label: { UserLocalizedLabel: { Label: "Yes" } } }, FalseOption: { Value: false, Label: { UserLocalizedLabel: { Label: "No" } } } }
+  };
+  window.__fwMockPatch = [];
+
+  var mockRecord = {
+    name: "Contoso Ltd.",
+    accountnumber: "ACC-00142",
+    telephone1: "+1 (425) 555-0142",
+    websiteurl: "https://www.contoso.example",
+    industrycode: 11,
+    "industrycode@OData.Community.Display.V1.FormattedValue": "Technology",
+    _primarycontactid_value: "8f1e2c3d-4a5b-4c6d-9e7f-0a1b2c3d4e5f",
+    "_primarycontactid_value@OData.Community.Display.V1.FormattedValue": "Maya Chen",
+    createdon: "2026-01-05T08:00:00Z",
+    "createdon@OData.Community.Display.V1.FormattedValue": "2026/1/5 08:00"
+  };
+
+  window.fetch = function (url, options) {
+    var u = String(url && url.url ? url.url : url);
+    var prefix = clientUrl + "/api/data/";
+    if (u.indexOf(prefix) === 0) {
+      window.__fwFetchCalls = window.__fwFetchCalls || [];
+      window.__fwFetchCalls.push(u);
+      var rest = u.substring(prefix.length);
+      var slash = rest.indexOf("/");
+      var version = rest.substring(0, slash);
+      var path = rest.substring(slash + 1);
+      if (path === "WhoAmI") {
+        if (version === "v9.2") return jsonResponse({ UserId: "6d4c2b1a-0000-4000-8000-000000000001" });
+        return jsonResponse({ error: { message: "not found" } }, 404);
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')?$select=EntitySetName") === 0) return jsonResponse({ EntitySetName: "accounts" });
+      if (path.indexOf("EntityDefinitions(LogicalName='contact')?$select=EntitySetName") === 0) return jsonResponse({ EntitySetName: "contacts" });
+      if (path.indexOf("EntityDefinitions(LogicalName='contact')?$select=PrimaryNameAttribute") === 0) return jsonResponse({ PrimaryNameAttribute: "fullname" });
+      if (path.indexOf("EntityDefinitions(LogicalName='account')?$select=PrimaryNameAttribute") === 0) return jsonResponse({ PrimaryNameAttribute: "name" });
+      if (path.indexOf("EntityDefinitions(LogicalName='account')?$select=MetadataId") === 0) return jsonResponse({ MetadataId: "entity-meta-1" });
+      if (path.indexOf("EntityDefinitions(LogicalName='account')?$select=LogicalName,DisplayName,MetadataId") === 0 || path.indexOf("EntityDefinitions(LogicalName='account')?$select=LogicalName,MetadataId") === 0) {
+        if (path.indexOf("$expand=Audit") > -1) {
+          return jsonResponse({ error: { message: "Could not find a property named 'Audit' on type 'Microsoft.Dynamics.CRM.EntityMetadata'." } }, 400);
+        }
+        return jsonResponse({ LogicalName: "account", DisplayName: { UserLocalizedLabel: { Label: "Account" } }, MetadataId: "entity-meta-1", EntitySetName: "accounts", IsAuditEnabled: { Value: true }, ChangeTrackingEnabled: true, IsCustomEntity: false, IsManaged: false, TableType: "Standard", IsValidForAdvancedFind: { Value: true }, IsRecycleBinEnabled: true });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes(LogicalName='industrycode')/Microsoft.Dynamics.CRM.calculated") === 0 ||
+          path.indexOf("EntityDefinitions(LogicalName='account')/Attributes(LogicalName='industrycode')/Microsoft.Dynamics.CRM.rollup") === 0 ||
+          path.indexOf("EntityDefinitions(LogicalName='account')/Attributes(LogicalName='revenue')/Microsoft.Dynamics.CRM.rollup") === 0) {
+        return jsonResponse({ error: { message: "The .calculated / .rollup casts are not valid OData operations." } }, 400);
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes(LogicalName='accountnumber')?$select=MetadataId") === 0) {
+        return jsonResponse({ MetadataId: "attr-meta-1", LogicalName: "accountnumber" });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes(LogicalName='name')?$select=MetadataId") === 0) {
+        return jsonResponse({ MetadataId: "attr-meta-5", LogicalName: "name" });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes/Microsoft.Dynamics.CRM.PicklistAttributeMetadata?$select=LogicalName&$expand=OptionSet") === 0) {
+        return jsonResponse({ value: [
+          { LogicalName: "industrycode", OptionSet: mockOptionSets.industrycode },
+          { LogicalName: "contoso_tier", OptionSet: mockOptionSets.contoso_tier }
+        ] });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes/Microsoft.Dynamics.CRM.StateAttributeMetadata?$select=LogicalName&$expand=OptionSet") === 0) {
+        return jsonResponse({ value: [] });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes/Microsoft.Dynamics.CRM.StatusAttributeMetadata?$select=LogicalName&$expand=OptionSet") === 0) {
+        return jsonResponse({ value: [{ LogicalName: "statuscode", OptionSet: mockOptionSets.statuscode }] });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes/Microsoft.Dynamics.CRM.MultiSelectPicklistAttributeMetadata?$select=LogicalName&$expand=OptionSet") === 0) {
+        return jsonResponse({ value: [] });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes/Microsoft.Dynamics.CRM.BooleanAttributeMetadata?$select=LogicalName&$expand=OptionSet") === 0) {
+        return jsonResponse({ value: [{ LogicalName: "donotemail", OptionSet: mockOptionSets.donotemail }] });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes") === 0) {
+        return jsonResponse({ value: mockExtendedAttributes.map(function (a) {
+          var st = a.LogicalName === "accountnumber" ? 1 : (a.LogicalName === "contoso_tier" ? 3 : 0);
+          var fd = a.LogicalName === "accountnumber" ? "CONCAT(\"ACC-\", industrycode)" : (a.LogicalName === "contoso_tier" ? "If(industrycode = 11, \"Gold\", \"Silver\")" : null);
+          return Object.assign({}, a, { SourceType: st, FormulaDefinition: fd });
+        }) });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/OneToManyRelationships") === 0) {
+        return jsonResponse({ value: [
+          { SchemaName: "account_primary_contact", ReferencedEntity: "contact", ReferencingEntity: "contact", ReferencingAttribute: "primarycontactid", CascadeConfiguration: { Assign: "NoCascade", Delete: "RemoveLink", Merge: "NoCascade", Reparent: "NoCascade", Share: "NoCascade", Unshare: "NoCascade" } },
+          { SchemaName: "account_orders", ReferencedEntity: "account", ReferencingEntity: "order", ReferencingAttribute: "accountid", CascadeConfiguration: { Assign: "Cascade", Delete: "Cascade", Merge: "Cascade", Reparent: "Cascade", Share: "Cascade", Unshare: "Cascade" } }
+        ] });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='contact')/ManyToOneRelationships") === 0) {
+        return jsonResponse({ value: [] });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/ManyToOneRelationships") === 0) {
+        return jsonResponse({ value: [
+          { SchemaName: "account_parent_account", ReferencedEntity: "account", ReferencingEntity: "account", ReferencingAttribute: "parentaccountid", ReferencingEntityNavigationPropertyName: "parentaccountid", CascadeConfiguration: { Assign: "NoCascade", Delete: "RemoveLink", Merge: "NoCascade", Reparent: "NoCascade", Share: "NoCascade", Unshare: "NoCascade" } },
+          { SchemaName: "account_primary_contact", ReferencedEntity: "contact", ReferencingEntity: "account", ReferencingAttribute: "primarycontactid", ReferencingEntityNavigationPropertyName: "primarycontactid", CascadeConfiguration: { Assign: "NoCascade", Delete: "RemoveLink", Merge: "NoCascade", Reparent: "NoCascade", Share: "NoCascade", Unshare: "NoCascade" } }
+        ] });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/ManyToManyRelationships") === 0) {
+        return jsonResponse({ value: [
+          { SchemaName: "accountcontacts", Entity1LogicalName: "account", Entity2LogicalName: "contact", IntersectEntityName: "accountcontacts" }
+        ] });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/Keys") === 0) {
+        return jsonResponse({ value: [
+          { LogicalName: "ak_accountnumber", SchemaName: "ak_accountnumber", DisplayName: { UserLocalizedLabel: { Label: "Account Number Key" } }, KeyAttributes: ["accountnumber"], "EntityKeyIndexStatus@OData.Community.Display.V1.FormattedValue": "Active" }
+        ] });
+      }
+      if (path.indexOf("Microsoft.Dynamics.CRM.RetrieveDependenciesForDelete") === 0) {
+        if (path.indexOf("ComponentType=@p2") === -1 || path.indexOf("&@p2=2") === -1 || path.indexOf("@p1=") === -1) {
+          return jsonResponse({ error: { message: "RetrieveDependenciesForDelete requires ObjectId=@p1 (raw GUID) and ComponentType=@p2 (2 for Attribute)." } }, 400);
+        }
+        var rawObj = decodeURIComponent(path.split("@p1=")[1].split("&")[0]);
+        if (/[{}\x22]/.test(rawObj)) {
+          return jsonResponse({ error: { message: "ObjectId must be the raw MetadataId GUID." } }, 400);
+        }
+        return jsonResponse({ EntityCollection: { Entities: [
+          { DependentComponentType: 2, DependentComponentObjectId: "attr-meta-2", RequiredSolutionName: "Default" },
+          { DependentComponentType: 60, DependentComponentObjectId: "form-1", RequiredSolutionName: "Default" }
+        ] } });
+      }
+      if (path.indexOf("systemforms?") === 0) {
+        var formXml = '<form><formLibraries><Library name="contoso_/scripts/account.js" libraryUniqueId="{1}"/></formLibraries><events><event name="onload"><Handlers><Handler functionName="Mscrm.OnLoad" libraryName="" enabled="true" passExecutionContext="true"/><Handler functionName="contoso.onLoad" libraryName="contoso_/scripts/account.js" enabled="true" passExecutionContext="true"><HandlerParameter keyName="mode" value="test"/></Handler></Handlers></event><event name="onsave"><Handlers><Handler functionName="contoso.onSave" libraryName="contoso_/scripts/account.js" enabled="false" passExecutionContext="true"/></Handlers></event></events><tabs><tab name="general"><control id="industrycode" datafieldname="industrycode"><events><event name="onchange"><Handlers><Handler functionName="contoso.onIndustryChange" libraryName="contoso_/scripts/account.js" enabled="true" passExecutionContext="true"/></Handlers></event></events></control></tab></tabs></form>';
+        return jsonResponse({ value: [{ formid: "form-1", name: "Account Main", type: 2, formxml: formXml }] });
+      }
+      if (path.indexOf("webresourceset?") === 0) {
+        return jsonResponse({ value: [{ name: "contoso_/scripts/account.js", webresourcetype: 3, content: btoa("function onLoad(executionContext) {\n  // mock source\n  console.log('loaded');\n}") }] });
+      }
+      if (path.indexOf("Microsoft.Dynamics.CRM.RetrieveRecordChangeHistory") > -1) {
+        // Bound function on a record is rejected; only the unbound call with Target=@p is valid.
+        if (path.indexOf("accounts(") === 0) {
+          return jsonResponse({ error: { message: "RetrieveRecordChangeHistory must be called as an unbound function with Target=@p." } }, 400);
+        }
+        return jsonResponse({ AuditDetailCollection: { AuditDetails: [
+          { AuditRecord: { CreatedOn: "2026-01-05T08:00:00Z", Operation: 1, UserId: { Name: "Wade Zhong" }, "userid@OData.Community.Display.V1.FormattedValue": "Wade Zhong" }, OldValue: {}, NewValue: { name: "Contoso Ltd." } },
+          { AttributeMask: "name", OldValue: { name: "Old Name" }, NewValue: { name: "Contoso Ltd." }, "oldvalue@OData.Community.Display.V1.FormattedValue": "Old Name", "newvalue@OData.Community.Display.V1.FormattedValue": "Contoso Ltd.", AuditRecord: { CreatedOn: "2026-01-06T09:30:00Z", Operation: 2, UserId: { Name: "Maya Chen" }, "userid@OData.Community.Display.V1.FormattedValue": "Maya Chen" } },
+          { AttributeMask: "telephone1", OldValue: { telephone1: "(425) 555-0000" }, NewValue: { telephone1: "+1 (425) 555-0142" }, AuditRecord: { CreatedOn: "2026-01-07T10:00:00Z", Operation: 2, UserId: { Name: "Wade Zhong" }, "userid@OData.Community.Display.V1.FormattedValue": "Wade Zhong" } }
+        ] } });
+      }
+      if (path.indexOf("/Microsoft.Dynamics.CRM.RetrievePrincipalAccess") > -1) {
+        // Dataverse only accepts a fully qualified function name and a Target reference as @odata.id.
+        var decodedAccessPath = decodeURIComponent(path);
+        if (decodedAccessPath.indexOf("Microsoft.Dynamics.CRM.RetrievePrincipalAccess(Target=@p)?@p=") === -1) {
+          return jsonResponse({ error: { message: "RetrievePrincipalAccess must be called as a bound function with Target=@p." } }, 400);
+        }
+        if (decodedAccessPath.indexOf("@odata.id") === -1) {
+          return jsonResponse({ error: { message: "Target must be an @odata.id reference to the record." } }, 400);
+        }
+        if (decodedAccessPath.indexOf("systemusers(6d4c2b1a-0000-4000-8000-000000000001)") === 0) {
+          return jsonResponse({ AccessRights: "ReadAccess, WriteAccess, DeleteAccess, ShareAccess, AssignAccess", UserId: "6d4c2b1a-0000-4000-8000-000000000001" });
+        }
+        return jsonResponse({ AccessRights: 1 + 65536 });
+      }
+      if (path.indexOf("principalobjectaccessset?") === 0) {
+        return jsonResponse({ value: [{ principalid: "team-1", accessrightsmask: 3, inheritedaccessrightsmask: 0, objectid: "3f2a9c1e-8b4d-4c2a-9e71-5d0f6a1b2c3d", objecttypecode: "account" }] });
+      }
+      if (path.indexOf("accounts(3f2a9c1e-8b4d-4c2a-9e71-5d0f6a1b2c3d)/Microsoft.Dynamics.CRM.RetrieveSharedPrincipalsAndAccess") > -1) {
+        return jsonResponse({ PrincipalAccesses: [{ Principal: { Name: "Sales Team", Id: "team-2" }, AccessRights: "ReadAccess, WriteAccess", InheritedAccessRightsMask: 0 }] });
+      }
+      if (path.indexOf("environmentvariabledefinitions?") === 0) {
+        return jsonResponse({ value: [
+          { environmentvariabledefinitionid: "evd-1", schemaname: "contoso_ApiUrl", displayname: "API Url", type: "String", "type@OData.Community.Display.V1.FormattedValue": "Text", defaultvalue: "https://default.example" },
+          { environmentvariabledefinitionid: "evd-2", schemaname: "contoso_RetryCount", displayname: "Retry Count", type: "100000002", "type@OData.Community.Display.V1.FormattedValue": "Number", defaultvalue: "3" },
+          { environmentvariabledefinitionid: "evd-3", schemaname: "contoso_Enabled", displayname: "Enabled", type: "100000003", "type@OData.Community.Display.V1.FormattedValue": "Two options", defaultvalue: "true" }
+        ] });
+      }
+      if (path.indexOf("environmentvariablevalues?") === 0) {
+        return jsonResponse({ value: [
+          { environmentvariablevalueid: "evv-1", schemaname: "contoso_ApiUrl", value: "https://current.example", _environmentvariabledefinitionid_value: "evd-1" }
+        ] });
+      }
+      if (path.indexOf("environmentvariablevalues(") === 0 && options && options.method === "PATCH") {
+        window.__fwMockEnvPatch = { url: u, body: options.body };
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (path.indexOf("msdyn_componentlayer?") === 0) {
+        return jsonResponse({ error: { message: "The entity set is msdyn_componentlayers (plural)." } }, 404);
+      }
+      if (path.indexOf("msdyn_componentlayers?") === 0) {
+        return jsonResponse({ value: [
+          { msdyn_componentlayerid: "cl-1", msdyn_solutioncomponentname: "SystemForm", msdyn_solutionname: "Active", msdyn_componentid: "form-1", msdyn_order: 2, msdyn_ismanaged: false, msdyn_description: "Active layer", msdyn_modifiedon: "2026-01-07T10:00:00Z" },
+          { msdyn_componentlayerid: "cl-2", msdyn_solutioncomponentname: "SystemForm", msdyn_solutionname: "ContosoCore", msdyn_componentid: "form-1", msdyn_order: 1, msdyn_ismanaged: true, msdyn_description: "Managed", msdyn_modifiedon: "2026-01-01T10:00:00Z", msdyn_solutionversion: "1.2.3.4" }
+        ] });
+      }
+      if (path.indexOf("plugintracelogs?") === 0 || path === "plugintracelogs") {
+        var traceAll = [
+          { plugintracelogid: "ptl-1", typename: "Contoso.Plugins.AccountPlugin", messagename: "Update", primaryentity: "account", primaryentityid: "3f2a9c1e-8b4d-4c2a-9e71-5d0f6a1b2c3d", createdon: "2026-01-07T10:00:00Z", mode: 1, operationtype: 1, depth: 1, performanceexecutionduration: 12, messageblock: "Entering plugin\nSetting field", exceptiondetails: "", pluginstepid: "step-1", correlationid: "corr-1" },
+          { plugintracelogid: "ptl-2", typename: "Contoso.Plugins.AccountPlugin", messagename: "Create", primaryentity: "account", primaryentityid: "3f2a9c1e-8b4d-4c2a-9e71-5d0f6a1b2c3d", createdon: "2026-01-07T09:00:00Z", mode: 0, operationtype: 1, depth: 1, performanceexecutionduration: 30, messageblock: "Before\nAfter", exceptiondetails: "System.InvalidOperationException: Booom\n   at Contoso.Plugins.AccountPlugin.Execute()", pluginstepid: "step-2", correlationid: "corr-2" },
+          { plugintracelogid: "ptl-3", typename: "Contoso.Plugins.ContactPlugin", messagename: "Update", primaryentity: "contact", primaryentityid: "", createdon: "2026-01-07T08:00:00Z", mode: 1, operationtype: 1, depth: 2, performanceexecutionduration: 5, messageblock: "Contact log", exceptiondetails: "", pluginstepid: "step-3", correlationid: "corr-3" }
+        ];
+        var decodedTraceQuery = decodeURIComponent(path);
+        if (/created_on/i.test(decodedTraceQuery)) {
+          return jsonResponse({ error: { message: "Unknown property 'created_on'. The logical name is 'createdon'." } }, 400);
+        }
+        if (/primaryentity eq 'account'/.test(decodedTraceQuery)) {
+          traceAll = traceAll.filter(function (t) { return t.primaryentity === "account"; });
+        }
+        if (/createdon ge /.test(decodedTraceQuery)) {
+          var sinceMatch = /createdon ge ([^&]+)/.exec(decodedTraceQuery);
+          if (sinceMatch) {
+            var since = new Date(sinceMatch[1]).getTime();
+            traceAll = traceAll.filter(function (t) { return new Date(t.createdon).getTime() >= since; });
+          }
+        }
+        return jsonResponse({ value: traceAll });
+      }
+      if (path.indexOf("savedqueries?") === 0) {
+        var lay = '<grid name="resultset"><row name="result" id="1"><cell name="name" width="100"/><cell name="accountnumber" width="100" disableQuickFind="1"/><cell name="telephone1" width="100"/></row></grid>';
+        return jsonResponse({ value: [{ savedqueryid: "view-1", name: "Active Accounts", querytype: 0, isdefault: true, layoutxml: lay, fetchxml: '<fetch top="50"><entity name="account"><attribute name="name"/><attribute name="telephone1"/></entity></fetch>' }] });
+      }
+      if (path.indexOf("userqueries?") === 0) return jsonResponse({ value: [] });
+
+      if (path.indexOf("accounts?fetchXml=") === 0) return jsonResponse({ value: [{ name: "Contoso Ltd.", accountnumber: "ACC-00142" }, { name: "Fabrikam, Inc.", accountnumber: "ACC-00187" }] });
+      if (path.indexOf("accounts(") === 0 && options && options.method === "PATCH") {
+        window.__fwMockPatch.push({ url: u, body: options.body });
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (path.indexOf("accounts(") === 0) return jsonResponse(mockRecord);
+      if (path.indexOf("contacts?") === 0) return jsonResponse({ value: [{ contactid: "8f1e2c3d-4a5b-4c6d-9e7f-0a1b2c3d4e5f", fullname: "Maya Chen", emailaddress1: "maya@example.com" }] });
+      if (path.indexOf("contacts(8f1e2c3d-4a5b-4c6d-9e7f-0a1b2c3d4e5f)") === 0) return jsonResponse({ contactid: "8f1e2c3d-4a5b-4c6d-9e7f-0a1b2c3d4e5f", fullname: "Maya Chen", emailaddress1: "maya@example.com" });
+      if (path.indexOf("systemusers(") === 0 && path.indexOf("systemuserroles_association") > -1) return jsonResponse({ value: [{ name: "System Administrator", roleid: "role-1" }] });
+      if (path.indexOf("systemusers(") === 0 && path.indexOf("teammembership_association") > -1) return jsonResponse({ value: [{ name: "Sales Team", teamid: "team-1" }] });
+      if (path.indexOf("workflows?") === 0) {
+        var flowDef = {
+          properties: {
+            definition: {
+              triggers: {
+                "When_a_row_is_added__modified__or_deleted": {
+                  type: "OpenApiConnectionWebhook",
+                  inputs: { parameters: { entityName: "account", subscriptionRequest: [{ message: 3, filteringattributes: "name,industrycode" }] } }
+                }
+              },
+              actions: {
+                Get_row: { type: "OpenApiConnection", inputs: { parameters: { entityName: "contact" } } }
+              }
+            }
+          }
+        };
+        var flowDef2 = { properties: { definition: { triggers: { t: { type: "OpenApiConnectionWebhook", inputs: { parameters: { entityName: "contact", subscriptionRequest: [{ message: 1 }] } } } } } } };
+        var flowDefV3 = {
+          properties: {
+            definition: {
+              triggers: {
+                "When_an_account_is_created": {
+                  type: "OpenApiConnectionWebhook",
+                  inputs: {
+                    parameters: {
+                      "subscriptionRequest/entityname": "account",
+                      "subscriptionRequest/message": 1,
+                      "subscriptionRequest/filteringattributes": "telephone1",
+                      "subscriptionRequest/filterexpression": "statecode eq 0",
+                      "subscriptionRequest/scope": 4
+                    }
+                  }
+                }
+              }
+            }
+          }
+        };
+        var flowClientData = JSON.stringify(flowDef);
+        return jsonResponse({ value: [
+          { workflowid: "wf-1", name: "Account Realtime", description: "Realtime flow", category: 0, mode: 1, statecode: 1, "statecode@OData.Community.Display.V1.FormattedValue": "Activated" },
+          { workflowid: "wf-2", name: "Account Rule", description: "Business rule", category: 2, mode: 0, statecode: 1, "statecode@OData.Community.Display.V1.FormattedValue": "Activated" },
+          { workflowid: "wf-3", name: "Account BPF", description: "Process flow", category: 4, mode: 0, statecode: 1, "statecode@OData.Community.Display.V1.FormattedValue": "Activated" },
+          { workflowid: "flow-1", workflowidunique: "flow-uniq-1", name: "Account - On Update", category: 5, statecode: 1, statuscode: 2, primaryentity: "none", clientdata: flowClientData },
+          { workflowid: "flow-3", workflowidunique: "flow-uniq-3", name: "Account - On Create (V3)", category: 5, statecode: 1, statuscode: 2, primaryentity: "none", clientdata: JSON.stringify(flowDefV3) },
+          { workflowid: "flow-2", workflowidunique: "flow-uniq-2", name: "Contact - On Create", category: 5, statecode: 0, statuscode: 1, primaryentity: "none", clientdata: JSON.stringify(flowDef2) }
+        ] });
+      }
+      if (path.indexOf("sdkmessagefilters?") === 0) {
+        if (/sdkmessageid\b/.test(path) && !/_sdkmessageid_value/.test(path)) {
+          return jsonResponse({ error: { message: "Use _sdkmessageid_value instead of sdkmessageid in $select." } }, 400);
+        }
+        return jsonResponse({ value: [
+          { sdkmessagefilterid: "flt-1", primaryobjecttypecode: "account", _sdkmessageid_value: "msg-update", iscustomprocessingstepallowed: true },
+          { sdkmessagefilterid: "flt-2", primaryobjecttypecode: "account", _sdkmessageid_value: "msg-create", iscustomprocessingstepallowed: true }
+        ] });
+      }
+      if (path.indexOf("sdkmessages?") === 0) {
+        return jsonResponse({ value: [
+          { sdkmessageid: "msg-update", name: "Update" },
+          { sdkmessageid: "msg-create", name: "Create" }
+        ] });
+      }
+      if (path.indexOf("sdkmessageprocessingsteps?") === 0) {
+        if (/primaryentity/i.test(decodeURIComponent(path))) {
+          return jsonResponse({ error: { message: "sdkmessageprocessingsteps does not have a primaryentity column." } }, 400);
+        }
+        return jsonResponse({ value: [
+          { sdkmessageprocessingstepid: "step-1", name: "Contoso.Account.PreUpdateSync", stage: 20, mode: 0, rank: 1, filteringattributes: "name,telephone1", statecode: 0, statuscode: 1, _sdkmessageid_value: "msg-update", _sdkmessagefilterid_value: "flt-1" },
+          { sdkmessageprocessingstepid: "step-2", name: "Contoso.Account.PostCreateAsync", stage: 40, mode: 1, rank: 2, filteringattributes: "", statecode: 0, statuscode: 1, _sdkmessageid_value: "msg-create", _sdkmessagefilterid_value: "flt-2" }
+        ] });
+      }
+      if (path.indexOf("sdkmessageprocessingstepimages?") === 0) {
+        return jsonResponse({ value: [
+          { sdkmessageprocessingstepimageid: "img-1", name: "PreImage", imagetype: 0, attributes: "name,accountnumber", _sdkmessageprocessingstepid_value: "step-1", entityalias: "PreImage" }
+        ] });
+      }
+      if (path.indexOf("customapis?") === 0) {
+        if (path.indexOf("isexecuteprivilegename") > -1) {
+          return jsonResponse({ error: { message: "Unknown property 'isexecuteprivilegename'. Use 'executeprivilegename'." } }, 400);
+        }
+        return jsonResponse({ value: [
+          { customapiid: "api-1", uniquename: "contoso_Approve", displayname: "Approve", description: "Approve API", bindingtype: 1, boundentitylogicalname: "account" },
+          { customapiid: "api-2", uniquename: "contoso_Ping", displayname: "Ping", description: "Global Ping", bindingtype: 0, boundentitylogicalname: null }
+        ] });
+      }
+      if (path.indexOf("customapirequestparameters?") === 0) {
+        if (/[=,]customapiid([,&]|$)/.test(path)) {
+          return jsonResponse({ error: { message: "Use _customapiid_value in $select for lookup column customapiid." } }, 400);
+        }
+        return jsonResponse({ value: [{ customapirequestparameterid: "p-1", uniquename: "Reason", displayname: "Reason", type: 10, isoptional: false, _customapiid_value: "api-1" }] });
+      }
+      if (path.indexOf("fxexpressions?") === 0) return jsonResponse({ value: [{ fxexpressionid: "fx-1", name: "Account Score", category: 0, state: 0, primaryentity: "account" }] });
+      if (path.indexOf("appactions?") === 0) {
+        return jsonResponse({ value: [{ appactionid: "act-1", name: "contoso_ApproveButton", uniquename: "contoso_ApproveButton", buttonlabeltext: "Approve", location: "Mscrm.Form.account.MainTab", type: 0, visible: "Self.Selected.Item.industrycode = 11", onselect: "Patch(Accounts, Self.Selected.Item, {description: \"Approved\"})", contextentity: "account" }] });
+      }
+      if (path.indexOf("deletedrecords?") === 0) {
+        return jsonResponse({ value: [{ deletedrecordid: "dr-1", name: "Deleted Contoso", deletedon: "2026-01-06T09:30:00Z", deletedby: "Wade Zhong", recordid: "11111111-2222-3333-4444-555555555555", entityreference: "account" }] });
+      }
+      if (path.indexOf("connectionreferences?") === 0) {
+        return jsonResponse({ value: [{ connectionreferenceid: "cr-1", connectionreferencelogicalname: "contoso_sharedcommondataserviceforapps", connectionreferencedisplayname: "Dataverse", connectorid: "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps", statecode: 0, statuscode: 1 }] });
+      }
+      if (path.indexOf("solutions?") === 0) {
+        if (/[=,]publisherid([,&]|$)/.test(path.split("&$expand=")[0])) {
+          return jsonResponse({ error: { message: "Navigation property 'publisherid' cannot be in $select." } }, 400);
+        }
+        return jsonResponse({ value: [
+          { solutionid: "sol-1", uniquename: "Default", friendlyname: "Default Solution", version: "1.0.0.0", ismanaged: false, isdefault: true },
+          { solutionid: "sol-2", uniquename: "ContosoCore", friendlyname: "Contoso Core", version: "1.2.3.4", ismanaged: false, isdefault: false, publisherid: { friendlyname: "Contoso", customizationprefix: "contoso" } }
+        ] });
+      }
+      if (path.indexOf("appmodules(") === 0) return jsonResponse({ appmoduleid: "5286efdd-523c-419f-805a-851e2a108a51", name: "Sales Hub", uniquename: "Contoso_SalesHub", clienttype: 1 });
+      return jsonResponse({ value: [] });
+    }
+    return realFetch ? realFetch(url, options) : Promise.reject(new Error("fetch unavailable"));
   };
 })();
 </script>

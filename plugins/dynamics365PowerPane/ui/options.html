@@ -11,7 +11,7 @@
         <header class="fw-opt-head">
             <div class="fw-opt-brand">
                 <span class="fw-opt-logo" aria-hidden="true">
-                    <svg viewBox="0 0 128 128" width="44" height="44" focusable="false">
+                    <svg viewBox="0 0 128 128" width="42" height="42" focusable="false">
                         <defs>
                             <linearGradient id="fwOptLogoGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
                                 <stop offset="0" stop-color="#4f46e5"/>
@@ -28,27 +28,67 @@
                 </span>
                 <div class="fw-opt-title">
                     <h1>Form Workbench</h1>
-                    <p>Choose which actions appear in the in-page workbench. Changes apply to every Dataverse / Dynamics 365 tab.</p>
+                    <p data-zh="选择哪些动作显示在点击工具栏图标弹出的工作台面板中。修改即时同步到已打开的 Dataverse / Dynamics 365 标签页。">Choose which actions appear in the workbench panel. Changes sync to open Dataverse / Dynamics 365 tabs.</p>
                 </div>
             </div>
-            <div class="fw-opt-filter">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
-                    <circle cx="11" cy="11" r="6.5"></circle>
-                    <path d="M16 16l4.5 4.5"></path>
-                </svg>
-                <input id="fw-opt-filter" type="search" placeholder="Filter actions…" autocomplete="off" spellcheck="false" aria-label="Filter actions"/>
+            <div class="fw-opt-toolbar">
+                <div class="fw-opt-filter">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+                        <circle cx="11" cy="11" r="6.5"></circle>
+                        <path d="M16 16l4.5 4.5"></path>
+                    </svg>
+                    <input id="fw-opt-filter" type="search" placeholder="Filter actions…" data-zh-placeholder="筛选动作…" autocomplete="off" spellcheck="false" aria-label="Filter actions"/>
+                </div>
+                <span class="fw-opt-summary" id="fw-opt-summary">0 / 0</span>
+                <label class="fw-opt-lang">
+                    <span data-zh="界面语言">Language</span>
+                    <select id="fw-opt-lang" aria-label="Interface language">
+                        <option value="auto">Auto / 自动</option>
+                        <option value="en">English</option>
+                        <option value="zh">简体中文</option>
+                    </select>
+                </label>
+                <label class="fw-opt-lang">
+                    <span data-zh="主题">Theme</span>
+                    <select id="fw-opt-theme" aria-label="Theme">
+                        <option value="auto" data-zh="自动（跟随系统）">Auto (system)</option>
+                        <option value="dark" data-zh="深色">Dark</option>
+                        <option value="light" data-zh="浅色">Light</option>
+                    </select>
+                </label>
+                <label class="fw-opt-lang">
+                    <span data-zh="点击图标时">Toolbar click</span>
+                    <select id="fw-opt-click-mode" aria-label="Toolbar icon click behaviour">
+                        <option value="dock" data-zh="打开页面浮层 Dock">Open in-page Dock</option>
+                        <option value="sidepanel" data-zh="打开浏览器侧边栏 Side Panel">Open Side Panel</option>
+                    </select>
+                </label>
             </div>
         </header>
 
         <main class="fw-opt-main">
             <form id="options" class="fw-opt-groups"></form>
-            <p id="fw-opt-empty" class="fw-opt-empty" hidden>No actions match your filter.</p>
+            <p id="fw-opt-empty" class="fw-opt-empty" hidden data-zh="没有匹配的动作。">No actions match your filter.</p>
+
+            <section class="fw-opt-env" id="fw-opt-env">
+                <h2 class="fw-opt-group-title" data-zh="环境警示徽章（DEV / UAT / PROD）">Environment Warning Badges (DEV / UAT / PROD)</h2>
+                <p class="fw-opt-hint" data-zh="按域名关键词或正则匹配当前环境，并显示彩色警示徽章（Dock 顶部、侧边栏顶部以及写入类弹窗中）。示例：prod → 红色 PROD；uat|test → 橙色 UAT；dev → 绿色 DEV。正则请写成 /pattern/flags。">Match the current hostname by keyword or regular expression and show a colored warning badge (dock header, side panel header and write dialogs). Example: prod → red PROD; uat|test → amber UAT; dev → green DEV. Regular expressions use /pattern/flags form.</p>
+                <div id="fw-env-rules-list" class="fw-opt-env-list"></div>
+                <button type="button" id="fw-env-add" class="fw-opt-btn fw-opt-btn-ghost fw-opt-btn-sm" data-zh="+ 添加规则">+ Add rule</button>
+            </section>
+
+            <section class="fw-opt-custom" id="fw-opt-custom">
+                <h2 class="fw-opt-group-title" data-section-id="fw-section-custom" data-zh="自定义命令">Custom Commands</h2>
+                <p class="fw-opt-hint" data-zh="添加自定义 JavaScript 片段：执行时运行在当前 CRM 表单上下文中，可直接使用 Xrm、formContext 和 context（含 {recordId}、{entityName}、{clientUrl} 占位符）。保存后会在面板底部的「自定义」分组中出现。">Add JavaScript snippets that run in the CRM form context. Inside the code you can use Xrm, formContext and context, plus {recordId}, {entityName} and {clientUrl} placeholders. Saved commands appear in the dock under “Custom”.</p>
+                <div id="fw-custom-list" class="fw-opt-custom-list"></div>
+                <button type="button" id="fw-custom-add" class="fw-opt-btn fw-opt-btn-ghost fw-opt-btn-sm fw-opt-custom-add" data-zh="+ 添加命令">+ Add command</button>
+            </section>
         </main>
 
         <footer class="fw-opt-foot">
             <div class="fw-opt-foot-left">
-                <button type="button" id="select-all" class="fw-opt-btn fw-opt-btn-ghost">Enable all</button>
-                <button type="button" id="deselect-all" class="fw-opt-btn fw-opt-btn-ghost">Disable all</button>
+                <button type="button" id="select-all" class="fw-opt-btn fw-opt-btn-ghost" data-zh="全部启用">Enable all</button>
+                <button type="button" id="deselect-all" class="fw-opt-btn fw-opt-btn-ghost" data-zh="全部停用">Disable all</button>
             </div>
             <div class="fw-opt-foot-right">
                 <span id="status" class="fw-opt-status" role="status" aria-live="polite"></span>

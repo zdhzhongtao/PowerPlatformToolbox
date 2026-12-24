@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Form Workbench</title>
+    <link rel="stylesheet" type="text/css" href="./css/fw-lib.css"/>
+    <link rel="stylesheet" type="text/css" href="./css/sidepanel.css"/>
+</head>
+<body>
+    <main class="fw-sp">
+        <header class="fw-sp-head">
+            <div class="fw-sp-top">
+                <div class="fw-sp-brand">
+                    <span class="fw-sp-logo" aria-hidden="true">
+                        <svg viewBox="0 0 128 128" width="30" height="30" focusable="false">
+                            <defs>
+                                <linearGradient id="fwSpLogoGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0" stop-color="#6366f1"/>
+                                    <stop offset="0.55" stop-color="#3b82f6"/>
+                                    <stop offset="1" stop-color="#06b6d4"/>
+                                </linearGradient>
+                            </defs>
+                            <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#fwSpLogoGrad)"/>
+                            <rect x="28" y="30" width="72" height="12" rx="6" fill="#ffffff"/>
+                            <rect x="28" y="52" width="48" height="12" rx="6" fill="#ffffff" opacity="0.82"/>
+                            <rect x="28" y="74" width="60" height="12" rx="6" fill="#ffffff" opacity="0.82"/>
+                            <rect x="82" y="74" width="18" height="12" rx="6" fill="#22d3ee"/>
+                        </svg>
+                    </span>
+                    <div class="fw-sp-title-wrap">
+                        <h1>Form Workbench</h1>
+                        <p class="fw-sp-sub" id="fw-sp-sub">Dataverse · Dynamics 365</p>
+                    </div>
+                </div>
+                <div class="fw-sp-top-actions">
+                    <button type="button" class="fw-sp-icon-btn" id="fw-sp-theme" title="Switch theme (Auto / Dark / Light)" data-zh-title="切换主题（自动 / 深色 / 浅色）" aria-label="Switch theme">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <circle cx="12" cy="12" r="4"></circle>
+                            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+                        </svg>
+                    </button>
+                    <button type="button" class="fw-sp-icon-btn" id="fw-sp-layout" title="Toggle compact grid / list layout" data-zh-title="切换紧凑双列 / 单列列表" aria-label="Toggle layout">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <rect x="3" y="4" width="7" height="6" rx="1.5"></rect>
+                            <rect x="14" y="4" width="7" height="6" rx="1.5"></rect>
+                            <rect x="3" y="14" width="7" height="6" rx="1.5"></rect>
+                            <rect x="14" y="14" width="7" height="6" rx="1.5"></rect>
+                        </svg>
+                    </button>
+                    <button type="button" class="fw-sp-icon-btn" id="fw-sp-options" title="Settings" data-zh-title="设置" aria-label="Settings">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="fw-sp-context">
+                <span class="fw-sp-env-badge" id="fw-sp-env-badge" hidden></span>
+                <span class="fw-sp-page" id="fw-sp-page">
+                    <span class="fw-sp-dot" id="fw-sp-dot"></span>
+                    <span id="fw-sp-page-text">…</span>
+                </span>
+            </div>
+        </header>
+
+        <div class="fw-sp-search">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+                <circle cx="11" cy="11" r="6.5"></circle>
+                <path d="M16 16l4.5 4.5"></path>
+            </svg>
+            <input id="fw-sp-search" type="search" placeholder="Filter actions…" data-zh-placeholder="筛选动作…" autocomplete="off" spellcheck="false" aria-label="Filter actions"/>
+        </div>
+
+        <div class="fw-sp-status" id="fw-sp-status" role="status" aria-live="polite"></div>
+
+        <div class="fw-sp-sections" id="fw-sp-sections"></div>
+        <p class="fw-sp-empty" id="fw-sp-empty" hidden data-zh="没有匹配的动作。">No actions match your filter.</p>
+
+        <footer class="fw-sp-foot">
+            <button type="button" id="fw-sp-toggle" class="fw-sp-btn fw-sp-btn-ghost">Show / hide in-page dock</button>
+            <div class="fw-sp-hint" id="fw-sp-hint"></div>
+        </footer>
+    </main>
+    <script src="./js/fw-lib.js"></script>
+    <script src="./js/sidepanel.js"></script>
+</body>
+</html>

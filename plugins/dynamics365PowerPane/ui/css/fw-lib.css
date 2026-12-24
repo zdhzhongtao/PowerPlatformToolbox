@@ -1,0 +1,28 @@
+/* Shared JSON-viewer + code palette tokens for extension pages (side panel / options) */
+
+.fw-jv {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.fw-jv-body {
+    overflow: auto;
+    max-height: 52vh;
+    padding: 10px 12px;
+    border: 1px solid var(--fw-code-border);
+    border-radius: 10px;
+    background: var(--fw-code-bg);
+    color: var(--fw-code-text);
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.fw-j-ev { background: rgba(250, 204, 21, 0.28); border-radius: 2px; }
+.fw-j-key { color: var(--fw-code-key); }
+.fw-j-str { color: var(--fw-code-str); }
+.fw-j-num { color: var(--fw-code-num); }
+.fw-j-bool { color: var(--fw-code-bool); }
+.fw-j-null { color: var(--fw-code-null); font-style: italic; }

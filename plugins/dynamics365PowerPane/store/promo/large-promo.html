@@ -10,48 +10,108 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 48px;
-    padding: 0 84px;
-    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    gap: 54px;
+    padding: 0 80px;
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
     color: #f8fafc;
     background:
-      radial-gradient(900px 520px at 96% 0%, rgba(6, 182, 212, 0.32), transparent 62%),
-      radial-gradient(900px 620px at 0% 100%, rgba(99, 102, 241, 0.5), transparent 64%),
-      linear-gradient(150deg, #0b1220 0%, #101a33 100%);
+      radial-gradient(820px 460px at 96% 0%, rgba(56, 189, 248, 0.2), transparent 62%),
+      radial-gradient(860px 560px at 0% 100%, rgba(99, 102, 241, 0.34), transparent 64%),
+      #0f131c;
   }
-  .glow { position: absolute; inset: 0; background-image: radial-gradient(rgba(148,163,184,.15) 1px, transparent 1px); background-size: 26px 26px; mask-image: linear-gradient(110deg, rgba(0,0,0,.65), transparent 68%); }
-  .left { position: relative; display: flex; align-items: center; gap: 38px; }
-  .logo { flex: 0 0 168px; width: 168px; height: 168px; filter: drop-shadow(0 26px 46px rgba(79,70,229,.55)); }
-  .kicker { font-size: 15px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #7dd3fc; }
-  h1 { margin: 10px 0 0; font-size: 68px; font-weight: 800; letter-spacing: -.03em; line-height: 1.02; }
-  p { margin: 18px 0 0; font-size: 21px; line-height: 1.45; color: #cbd5e1; max-width: 520px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; max-width: 560px; }
-  .chip { padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(125,211,252,.32); background: rgba(15,23,42,.55); color: #bae6fd; font-size: 15px; font-weight: 600; }
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.028) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: linear-gradient(120deg, rgba(0,0,0,0.8), transparent 72%);
+  }
+  .left { position: relative; display: flex; align-items: center; gap: 36px; min-width: 0; }
+  .logo { flex: 0 0 156px; width: 156px; height: 156px; filter: drop-shadow(0 24px 44px rgba(79,70,229,0.48)); }
+  .kicker { font-size: 14px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #38bdf8; }
+  h1 { margin: 9px 0 0; font-size: 64px; font-weight: 800; letter-spacing: -.03em; line-height: 1.03; }
+  p { margin: 16px 0 0; font-size: 20px; line-height: 1.46; color: #cbd5e1; max-width: 530px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 22px; max-width: 560px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04);
+    color: #e2e8f0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .chip i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
   .panel {
     position: relative;
-    width: 430px;
-    flex: 0 0 430px;
-    padding: 22px;
-    border-radius: 26px;
-    border: 1px solid rgba(148,163,184,.25);
-    background: linear-gradient(180deg, rgba(15,23,42,.92), rgba(11,18,32,.92));
-    box-shadow: 0 40px 90px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
+    width: 452px;
+    flex: 0 0 452px;
+    padding: 20px;
+    border-radius: 22px;
+    border: 1px solid rgba(255,255,255,0.11);
+    background: rgba(15, 19, 28, 0.94);
+    box-shadow: 0 36px 84px rgba(0,0,0,0.52), inset 0 1px 0 rgba(255,255,255,0.08);
   }
-  .panel-head { display: flex; align-items: center; gap: 14px; padding: 0 4px 16px; border-bottom: 1px solid rgba(148,163,184,.16); }
-  .panel-head .mini { width: 40px; height: 40px; }
-  .panel-head strong { display: block; font-size: 20px; letter-spacing: .01em; }
-  .panel-head small { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; letter-spacing: .14em; color: #7dd3fc; text-transform: uppercase; }
-  .row { display: flex; align-items: center; gap: 14px; padding: 11px 6px; border-radius: 12px; }
-  .row + .row { margin-top: 4px; }
-  .row.hot { background: rgba(148,163,184,.12); }
-  .ico { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: 0 0 38px; border-radius: 11px; border: 1px solid rgba(129,140,248,.28); background: rgba(99,102,241,.18); color: #a5b4fc; }
-  .row.hot .ico { background: linear-gradient(135deg, #6366f1, #06b6d4); border-color: transparent; color: #fff; }
-  .row span.txt { font-size: 17px; font-weight: 600; color: #e2e8f0; }
-  .sec { margin: 10px 6px 4px; font-size: 12px; font-weight: 700; letter-spacing: .18em; color: #7dd3fc; text-transform: uppercase; }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 4px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .panel-head .mini { width: 36px; height: 36px; }
+  .panel-head strong { display: block; font-size: 18px; letter-spacing: -.01em; }
+  .panel-head small { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .12em; color: #94a3b8; text-transform: uppercase; }
+  .pill {
+    margin-left: auto;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(56,189,248,0.3);
+    background: rgba(56,189,248,0.1);
+    color: #7dd3fc;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .sec {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 12px 6px 5px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+  }
+  .sec::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 8px 8px; border-radius: 10px; border: 1px solid transparent; }
+  .row + .row { margin-top: 2px; }
+  .row.hot { background: rgba(129,140,248,0.14); border-color: rgba(129,140,248,0.34); }
+  .ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 9px;
+    border: 1px solid rgba(var(--c), 0.3);
+    background: rgba(var(--c), 0.13);
+    color: var(--fg);
+  }
+  .row.hot .ico { background: var(--fg); border-color: transparent; color: #0f131c; }
+  .row span.txt { font-size: 15.5px; font-weight: 550; color: #e2e8f0; }
+  .row.hot span.txt { color: #ffffff; }
 </style>
 </head>
 <body>
-  <div class="glow"></div>
+  <div class="grid"></div>
   <div class="left">
     <svg class="logo" viewBox="0 0 128 128">
       <defs>
@@ -68,13 +128,15 @@
     <div>
       <div class="kicker">Dataverse · Dynamics 365</div>
       <h1>Form Workbench</h1>
-      <p>The developer toolkit that lives inside your model-driven app forms. Inspect, unlock and navigate — without leaving the page.</p>
+      <p>48 focused developer actions inside your model-driven app forms. On-demand, zero host permissions, built for speed.</p>
       <div class="chips">
-        <span class="chip">FetchXML Runner</span>
-        <span class="chip">Schema Names</span>
-        <span class="chip">Field Tools</span>
-        <span class="chip">Quick Navigation</span>
-        <span class="chip">Click-to-Copy</span>
+        <span class="chip"><i style="background:#38bdf8"></i>FetchXML Runner</span>
+        <span class="chip"><i style="background:#818cf8"></i>All Fields</span>
+        <span class="chip"><i style="background:#818cf8"></i>Table Processes</span>
+        <span class="chip"><i style="background:#34d399"></i>Schema Names</span>
+        <span class="chip"><i style="background:#fbbf24"></i>Dirty Fields</span>
+        <span class="chip"><i style="background:#fb7185"></i>Debug Flags</span>
+        <span class="chip"><i style="background:#2dd4bf"></i>Custom Commands</span>
       </div>
     </div>
   </div>
@@ -93,28 +155,33 @@
         <rect x="28" y="74" width="60" height="12" rx="6" fill="#fff" opacity="0.82"/>
         <rect x="82" y="74" width="18" height="12" rx="6" fill="#22d3ee"/>
       </svg>
-      <div><strong>Form Workbench</strong><small>Record</small></div>
+      <div><strong>Form Workbench</strong><small>Dataverse · D365</small></div>
+      <span class="pill">account</span>
     </div>
-    <div class="row hot">
-      <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5a4 4 0 005.6 0l2.7-2.7a4 4 0 00-5.7-5.6l-1.2 1.2"/><path d="M14 10.5a4 4 0 00-5.6 0l-2.7 2.7a4 4 0 005.7 5.6l1.2-1.2"/></svg></span>
+
+    <div class="sec" style="color:#818cf8">Record</div>
+    <div class="row hot" style="--c:129,140,248;--fg:#818cf8">
+      <span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg></span>
+      <span class="txt">All Fields</span>
+    </div>
+    <div class="row" style="--c:129,140,248;--fg:#818cf8">
+      <span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5a4 4 0 005.6 0l2.7-2.7a4 4 0 00-5.7-5.6l-1.2 1.2"/><path d="M14 10.5a4 4 0 00-5.6 0l-2.7 2.7a4 4 0 005.7 5.6l1.2-1.2"/></svg></span>
       <span class="txt">Record URL</span>
     </div>
-    <div class="row">
-      <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H7a2 2 0 00-2 2v3M15 4h2a2 2 0 012 2v3M9 20H7a2 2 0 01-2-2v-3M15 20h2a2 2 0 002-2v-3"/><path d="M9.5 9.5h5M9.5 14.5h5M12 8v8"/></svg></span>
-      <span class="txt">Record ID</span>
-    </div>
-    <div class="row">
-      <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-4 5 4 5"/><path d="M16 7l4 5-4 5"/><path d="M13.5 5l-3 14"/></svg></span>
+    <div class="sec" style="color:#38bdf8">Session</div>
+    <div class="row" style="--c:56,189,248;--fg:#38bdf8">
+      <span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-4 5 4 5"/><path d="M16 7l4 5-4 5"/><path d="M13.5 5l-3 14"/></svg></span>
       <span class="txt">FetchXML Runner</span>
     </div>
-    <div class="sec">Form</div>
-    <div class="row">
-      <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-1.8"/></svg></span>
+    <div class="sec" style="color:#34d399">Form</div>
+    <div class="row" style="--c:52,211,153;--fg:#34d399">
+      <span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-1.8"/></svg></span>
       <span class="txt">Unlock All Fields</span>
     </div>
-    <div class="row">
-      <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5l-7.5 7.5a2 2 0 01-2.8 0L4 14.3V4h10.3l5.7 5.7a2 2 0 010 2.8z"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/></svg></span>
-      <span class="txt">Schema Names as Label</span>
+    <div class="sec" style="color:#fb7185">Debug</div>
+    <div class="row" style="--c:251,113,133;--fg:#fb7185">
+      <span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h7"/><path d="M14 15l2 2 4-4"/></svg></span>
+      <span class="txt">Command Checker</span>
     </div>
   </div>
 </body>

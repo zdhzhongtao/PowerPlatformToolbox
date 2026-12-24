@@ -1,47 +1,59 @@
 {
-   "manifest_version": 3,
-   "name": "Form Workbench for Dataverse",
-   "short_name": "Form Workbench",
-   "version": "1.0.0",
-   "description": "Developer workbench for Dataverse forms: inspect records, reveal fields, show schema names, run FetchXML and jump fast.",
-   "minimum_chrome_version": "111",
-   "icons": {
+  "manifest_version": 3,
+  "name": "Form Workbench for Dataverse",
+  "short_name": "Form Bench",
+  "version": "1.5.0",
+  "description": "Developer workbench for Dataverse forms: inspect records, reveal fields, show schema names, run FetchXML and jump fast.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "img/icon-16.png",
+    "24": "img/icon-24.png",
+    "32": "img/icon-32.png",
+    "48": "img/icon-48.png",
+    "64": "img/icon-64.png",
+    "128": "img/icon-128.png"
+  },
+  "action": {
+    "default_icon": {
       "16": "img/icon-16.png",
       "24": "img/icon-24.png",
       "32": "img/icon-32.png",
-      "48": "img/icon-48.png",
-      "64": "img/icon-64.png",
-      "128": "img/icon-128.png"
-   },
-   "action": {
-      "default_icon": {
-         "16": "img/icon-16.png",
-         "24": "img/icon-24.png",
-         "32": "img/icon-32.png",
-         "48": "img/icon-48.png"
+      "48": "img/icon-48.png"
+    },
+    "default_title": "Open Form Workbench"
+  },
+  "background": {
+    "service_worker": "js/background.js"
+  },
+  "options_ui": {
+    "page": "ui/options.html",
+    "open_in_tab": true
+  },
+  "side_panel": {
+    "default_path": "ui/sidepanel.html"
+  },
+  "permissions": [
+    "scripting",
+    "activeTab",
+    "storage",
+    "sidePanel",
+    "contextMenus"
+  ],
+  "commands": {
+    "open-dock": {
+      "suggested_key": {
+        "default": "Alt+Shift+G"
       },
-      "default_title": "Open Form Workbench"
-   },
-   "background": {
-      "service_worker": "js/background.js"
-   },
-   "options_ui": {
-      "page": "ui/options.html",
-      "open_in_tab": true
-   },
-   "permissions": [ "scripting", "activeTab", "storage" ],
-   "host_permissions": [ "http://*/*", "https://*/*" ],
-   "content_scripts": [ {
-      "matches": [ "\u003Call_urls>" ],
-      "css": [ "ui/css/pane.css" ],
-      "js": [ "js/inject.js" ],
-      "run_at": "document_end"
-   } ],
-   "web_accessible_resources": [ {
-      "resources": [ "ui/pane.html", "ui/js/pane.js", "js/vendor/jquery.min.js", "img/icon-24.png" ],
-      "matches": [ "\u003Call_urls>" ]
-   } ],
-   "content_security_policy": {
-      "extension_pages": "script-src 'self'; object-src 'self'"
-   }
+      "description": "Open / toggle the Form Workbench in-page dock"
+    },
+    "open-sidepanel": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Open the Form Workbench side panel"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
 }

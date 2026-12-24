@@ -2,7 +2,7 @@
   "id": "dynamics365-power-pane",
   "name": "Form Workbench for Dataverse",
   "category": "extension",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "runtime": "external-extension",
   "order": 80,
   "connection": {
@@ -12,7 +12,7 @@
   },
   "ui": {
     "accent": "#4f46e5",
-    "tagline": "Dataverse / Dynamics 365 表单开发者浏览器扩展（MV3）：字段逻辑名切换、批量启用/显示、FetchXml 执行、实体跳转",
-    "detail": "Edge / Chrome 伴生扩展，直接复用浏览器当前 CRM 会话"
+    "tagline": "Dataverse / Dynamics 365 表单开发者浏览器扩展（MV3）：零侵入浮层工具坞，80 个动作（全部字段表 + 内联 PATCH、Record JSON 树、OptionSet 检视、OData 请求台、Plugin Trace Log、Audit 对比、权限诊断、环境变量、Solution Layers、表元数据、Working Solution / App 设计器 / 表设计器 / Security & PPAC Hub 直达、Cloud Flows 与 Plugin Steps 全景、Modern Commands、回收站、Custom API 测试台、Record Diff、ALM 自检等）+ 黑/白双主题 + 高密度侧边栏 + 中英双语",
+    "detail": "Edge / Chrome 伴生扩展，activeTab 最小权限，点击工具栏图标按需注入，直接复用当前 CRM 会话"
   }
 }
