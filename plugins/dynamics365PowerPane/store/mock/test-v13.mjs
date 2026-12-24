@@ -213,10 +213,20 @@ try {
     check("search by integer value finds Silver", osFiltered.indexOf("Silver") > -1, osFiltered.slice(0, 150));
     await evaluate("var i=document.getElementById('fw-optionset-filter'); i.value=''; i.dispatchEvent(new Event('input',{bubbles:true}));");
     let clip = await evaluate("window.__fwCopied = null; navigator.clipboard.writeText = function(t){ window.__fwCopied = t; return Promise.resolve(); };");
+    const firstOpt = JSON.parse(await evaluate("JSON.stringify((function(){ var o=document.querySelector('#fw-optionset-list .fw-os-opt'); var c=o.closest('.fw-os-card'); return { val:o.getAttribute('data-val'), label:o.getAttribute('data-label'), card:c.getAttribute('data-logical'), count:c.querySelectorAll('.fw-os-opt').length }; })())"));
     await evaluate("document.querySelector('#fw-optionset-list .fw-os-opt').click()");
     await sleep(200);
     clip = await evaluate("window.__fwCopied");
-    check("click option copies value", clip !== null && clip.length > 0, String(clip));
+    check("click option copies value — label together", clip === firstOpt.val + " — " + firstOpt.label, String(clip));
+    await evaluate("document.querySelector('#fw-optionset-list .fw-os-card[data-logical=\"" + firstOpt.card + "\"] .fw-os-copy-all').click()");
+    await sleep(200);
+    const allClip = await evaluate("window.__fwCopied");
+    const allLines = String(allClip || "").split("\n").filter(Boolean);
+    check("Copy all copies every option value — label of the option set", allLines.length === firstOpt.count && allClip.indexOf(firstOpt.val + " — " + firstOpt.label) > -1 && allLines.every(function (line) { return line.indexOf(" — ") > -1; }), String(allClip).replace(/\n/g, " | "));
+    await evaluate("window.__fwCopied = null; document.querySelector('#fw-optionset-list .fw-os-card[data-logical=\"" + firstOpt.card + "\"] .fw-os-field-name').click()");
+    await sleep(200);
+    const fieldClip = await evaluate("window.__fwCopied");
+    check("Clicking field name also copies all option value — label lines", fieldClip === allClip, String(fieldClip).replace(/\n/g, " | "));
     await evaluate("document.querySelector('button[title*=\"Copy\"]') && 0; document.getElementById('fw-optionset-export-cs').click()");
     await sleep(200);
     const csOut = await evaluate("window.__fwCopied");
@@ -307,18 +317,42 @@ try {
     const gm2 = await evaluate("window.Xrm.Page.data.entity.attributes.find(a=>a.getName()==='name').getRequiredLevel()");
     check("God Mode toggles back and restores required", gm2 === "required", gm2);
 
-    // ===== D3 Toggle tabs =====
-    console.log("[D3] Toggle all tabs");
-    await openDock();
-    await evaluate("document.getElementById('fw-action-toggle-tabs').click()");
+    // ===== D3 Expand All Tabs on One Page (lazy UCI-style DOM) =====
+    console.log("[D3] Expand All Tabs directly in CRM page");
+    const lazyBefore = await evaluate("!!document.querySelector(\"#form-tab-content > section[data-id=general]\") && !document.querySelector(\"#form-tab-content > section[data-id=extra]\")");
+    check("Mock UCI mounts only the active tab section before expanding", lazyBefore === true, String(lazyBefore));
+    await clickAction("fw-action-toggle-tabs");
+    await waitFor("document.querySelectorAll(\"#fw-alltabs-stack .fw-alltabs-item\").length === 1", "all-tabs stack rendered", 10000);
+    const cloneText = await evaluate("(function(){ var s=document.querySelector(\"#fw-alltabs-stack section[data-id=extra]\"); return s ? s.textContent : \"\"; })()");
+    check("Lazy-mounted second tab captured into one-page stack", cloneText.indexOf("Details & Custom Controls") > -1 && cloneText.indexOf("Custom PCF Widget") > -1, cloneText.slice(0, 120));
+    const cloneHtml = await evaluate("(function(){ var s=document.querySelector(\"#fw-alltabs-stack section[data-id=extra]\"); return s ? s.innerHTML : \"\"; })()");
+    check("Async subgrid rows captured in snapshot (no loading placeholder)", cloneHtml.indexOf("Order 1001") > -1 && cloneHtml.indexOf("Order 1002") > -1 && cloneHtml.indexOf("Loading subgrid") === -1, cloneHtml.slice(0, 240));
+    const iframeInfo = await evaluate("(function(){ var f=document.querySelector(\"#fw-alltabs-stack section[data-id=extra] iframe\"); if (!f) return null; return JSON.stringify({ srcdoc: f.getAttribute(\"srcdoc\") || \"\", src: f.getAttribute(\"src\") || \"\" }); })()");
+    const iframeObj = iframeInfo ? JSON.parse(iframeInfo) : null;
+    check("Web resource iframe snapshot has rendered content with scripts stripped", !!iframeObj && iframeObj.srcdoc.indexOf("WR-RENDERED") > -1 && iframeObj.srcdoc.indexOf("<script") === -1 && iframeObj.src === "", iframeInfo ? iframeInfo.slice(0, 240) : "no iframe");
+    const liveState = await evaluate("JSON.stringify({ summary: !!document.querySelector(\"#form-tab-content > section[data-id=general]\"), extra: !!document.querySelector(\"#form-tab-content > section[data-id=extra]\"), selected: document.getElementById(\"tab0_0\").getAttribute(\"aria-selected\") })");
+    const liveObj = JSON.parse(liveState);
+    check("Active tab stays live and selected after capture", liveObj.summary === true && liveObj.extra === false && liveObj.selected === "true", liveState);
+    const dividerCount = await evaluate("document.querySelectorAll(\"#form-tab-content > .fw-alltabs-divider, #fw-alltabs-stack .fw-alltabs-divider\").length");
+    check("Divider banners rendered for active + captured tabs", dividerCount === 2, "dividers=" + dividerCount);
+    const pillPresent = await evaluate("!!document.getElementById(\"fw-alltabs-pill\")");
+    check("Floating Restore Tabs pill shown", pillPresent === true, String(pillPresent));
+    const btnActive = await evaluate("document.getElementById(\"fw-action-toggle-tabs\").classList.contains(\"fw-item-on\")");
+    check("Dock button shows active ON state", btnActive === true, String(btnActive));
+    await evaluate("document.querySelector(\"#fw-alltabs-stack .fw-alltabs-divider button\").click()");
+    await waitFor("document.getElementById(\"tab1_0\").getAttribute(\"aria-selected\") === \"true\" && !!document.querySelector(\"#form-tab-content > section[data-id=extra]\") && !document.getElementById(\"fw-alltabs-stack\") && !document.getElementById(\"fw-alltabs-pill\")", "switch to edit", 5000);
+    check("Switch to Edit restores page and activates that tab", true);
+    await clickAction("fw-action-toggle-tabs");
+    await waitFor("document.querySelectorAll(\"#fw-alltabs-stack .fw-alltabs-item\").length === 1", "all-tabs stack re-rendered", 10000);
+    const cloneSummary = await evaluate("(function(){ var s=document.querySelector(\"#fw-alltabs-stack section[data-id=general]\"); return s ? s.textContent : \"\"; })()");
+    check("Expanding from the second tab captures the first tab", cloneSummary.indexOf("Contoso Ltd.") > -1, cloneSummary.slice(0, 120));
+    await evaluate("document.querySelector(\"#fw-alltabs-pill button\").click()");
     await sleep(250);
-    const ts1 = await evaluate("window.__fwTabState");
-    check("tabs collapsed", ts1 === "collapsed", ts1);
-    await openDock();
-    await evaluate("document.getElementById('fw-action-toggle-tabs').click()");
-    await sleep(250);
-    const ts2 = await evaluate("window.__fwTabState");
-    check("tabs expanded", ts2 === "expanded", ts2);
+    const restoredState = await evaluate("JSON.stringify({ stack: !!document.getElementById(\"fw-alltabs-stack\"), pill: !!document.getElementById(\"fw-alltabs-pill\"), dividers: document.querySelectorAll(\".fw-alltabs-divider\").length, extra: !!document.querySelector(\"#form-tab-content > section[data-id=extra]\"), selected: document.getElementById(\"tab1_0\").getAttribute(\"aria-selected\") })");
+    const rs = JSON.parse(restoredState);
+    check("Restore Tabs cleanly reverts CRM page DOM", rs.stack === false && rs.pill === false && rs.dividers === 0 && rs.extra === true && rs.selected === "true", restoredState);
+    await evaluate("document.getElementById(\"tab0_0\").click()");
+    await waitFor("!!document.querySelector(\"#form-tab-content > section[data-id=general]\")", "reset summary tab");
 
     // ===== B1 Plugin trace =====
     console.log("[B1] Plugin trace logs");
@@ -439,7 +473,7 @@ try {
     await waitFor("document.querySelectorAll('#fw-audit-body tr').length === 3", "audit rows");
     const auditText = await evaluate("document.getElementById('fw-audit-body').innerText");
     check("audit rows show old/new values", auditText.indexOf("Old Name") > -1 && auditText.indexOf("Contoso Ltd.") > -1 && auditText.indexOf("Create") > -1, auditText.replace(/\s+/g, " ").slice(0, 240));
-    check("audit uses unbound RetrieveRecordChangeHistory", await evaluate("window.__fwFetchCalls.some(function(u){ return u.indexOf('Microsoft.Dynamics.CRM.RetrieveRecordChangeHistory(Target=@p)') > -1; })"));
+    check("audit uses unbound RetrieveRecordChangeHistory (no Microsoft.Dynamics.CRM. prefix)", await evaluate("window.__fwFetchCalls.some(function(u){ return u.indexOf('/RetrieveRecordChangeHistory(Target=@p)') > -1; }) && !window.__fwFetchCalls.some(function(u){ return u.indexOf('Microsoft.Dynamics.CRM.RetrieveRecordChangeHistory') > -1; })"));
     await closeModal("#fw-audit-popup");
 
     // ===== Record access (v1.3.1 contract) =====
@@ -494,7 +528,7 @@ try {
     await waitFor("document.querySelectorAll('#fw-steps-body tr').length === 2", "plugin step rows");
     const stepsBody = await evaluate("document.getElementById('fw-steps-body').innerText");
     const stepsDetail = await evaluate("document.getElementById('fw-steps-detail').innerText");
-    check("plugin steps load via sdkmessagefilters with Sync=0 / Async=1 and PreImage", stepsBody.indexOf("Update") > -1 && stepsBody.indexOf("Sync") > -1 && stepsBody.indexOf("Async") > -1 && stepsDetail.indexOf("PreImage") > -1, stepsBody.slice(0, 160));
+    check("plugin steps show bound DLL, class name, Sync/Async and PreImage", stepsBody.indexOf("Update") > -1 && stepsBody.indexOf("Contoso.Plugins.dll") > -1 && stepsBody.indexOf("Sync") > -1 && stepsBody.indexOf("Async") > -1 && stepsDetail.indexOf("Contoso.Plugins.AccountPreUpdatePlugin") > -1 && stepsDetail.indexOf("PreImage") > -1, stepsDetail.slice(0, 200));
     await evaluate("document.getElementById('fw-steps-async-only').click()");
     await sleep(150);
     const asyncCount = await evaluate("document.querySelectorAll('#fw-steps-body tr').length");
@@ -539,7 +573,7 @@ try {
     await evaluate("document.querySelector('#fw-metadata-tabs .fw-subtab[data-tab=\"tableinfo\"]').click()");
     await waitFor("document.getElementById('fw-tableinfo-body') && document.getElementById('fw-tableinfo-body').innerText.indexOf('Standard') > -1", "table info tab");
     const tiText = await evaluate("document.getElementById('fw-tableinfo-body').innerText");
-    check("table info shows table type + formula columns", tiText.indexOf("Standard") > -1 && tiText.indexOf("accountnumber") > -1, tiText.slice(0, 160));
+    check("table overview shows table type and settings", tiText.indexOf("Standard") > -1 && tiText.toUpperCase().indexOf("CHANGE TRACKING") > -1 && tiText.indexOf("Calculated / Rollup / Formula") > -1, tiText.slice(0, 200));
     await closeModal("#fw-metadata-popup");
 
     // ===== B6 Record access =====

@@ -22,9 +22,9 @@
   .cmd.ghost:hover { background: #edf2f8; }
   /* form */
   .form-wrap { padding: 16px 18px; display: grid; grid-template-columns: 190px 1fr; gap: 14px; }
-  .tabs { background: #fff; border: 1px solid #dfe4ec; border-radius: 4px; padding: 8px 0; height: fit-content; font-size: 13px; }
-  .tabs div { padding: 9px 16px; color: #42526e; }
-  .tabs .active { border-left: 3px solid #0f6cbd; background: #f3f8fd; color: #0f6cbd; font-weight: 600; padding-left: 13px; }
+  .tabs { list-style: none; margin: 0; background: #fff; border: 1px solid #dfe4ec; border-radius: 4px; padding: 8px 0; height: fit-content; font-size: 13px; }
+  .tabs li { padding: 9px 16px; color: #42526e; cursor: pointer; }
+  .tabs li.active { border-left: 3px solid #0f6cbd; background: #f3f8fd; color: #0f6cbd; font-weight: 600; padding-left: 13px; }
   .card { background: #fff; border: 1px solid #dfe4ec; border-radius: 4px; overflow: hidden; }
   .card-head { padding: 12px 18px; border-bottom: 1px solid #edf0f5; display: flex; align-items: center; justify-content: space-between; }
   .card-head h2 { margin: 0; font-size: 16px; font-weight: 600; color: #1b2a44; }
@@ -35,6 +35,7 @@
   .field label .req { color: #c4314b; margin-right: 2px; }
   .field .val { height: 32px; border: 1px solid #cdd5e0; border-radius: 3px; background: #fff; display: flex; align-items: center; padding: 0 9px; font-size: 13px; color: #1f2937; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .field .val.link { color: #0f6cbd; }
+  .mock-wide { grid-column: 1 / -1; }
   .subhead { grid-column: 1 / -1; font-size: 13px; font-weight: 600; color: #1b2a44; margin: 12px 0 4px; padding-top: 12px; border-top: 1px solid #edf0f5; }
 </style>
 </head>
@@ -66,14 +67,16 @@
 </div>
 
 <div class="form-wrap">
-  <div class="tabs">
-    <div class="active">Summary</div>
-    <div>Activities</div>
-    <div>Timeline</div>
-    <div>Related</div>
-    <div>Details</div>
-  </div>
-  <div class="card">
+  <ul class="tabs" role="tablist" id="tablist_0">
+    <li class="active" role="tab" id="tab0_0" title="Summary" aria-selected="true" data-id="tablist-summary_Tab" data-lp-id="form-tab-tab0">Summary</li>
+    <li role="tab" id="tab1_0" title="Details" aria-selected="false" data-id="tablist-details_Tab" data-lp-id="form-tab-tab1">Details</li>
+    <li role="tab" aria-haspopup="menu" title="Related" data-id="tablist-related">Related</li>
+  </ul>
+  <div class="form-panels" id="form-tab-content"></div>
+</div>
+
+<template id="tpl-tab-general">
+  <section class="card" data-id="general">
     <div class="card-head">
       <h2>Contoso Ltd.</h2>
       <span>Account · Account Number: ACC-00142</span>
@@ -94,8 +97,30 @@
       <div class="field"><label>Annual Revenue</label><div class="val">$12,500,000</div></div>
       <div class="field"><label>Relationship Type</label><div class="val">Customer</div></div>
     </div>
-  </div>
-</div>
+  </section>
+</template>
+
+<template id="tpl-tab-extra">
+  <section class="card" data-id="extra">
+    <div class="card-head">
+      <h2>Details &amp; Custom Controls</h2>
+      <span>Tab 2 · Subgrids &amp; WebResources</span>
+    </div>
+    <div class="fields">
+      <div class="field"><label>Description</label><div class="val">Enterprise strategic account</div></div>
+      <div class="field"><label>Email</label><div class="val">info@contoso.example</div></div>
+      <div class="field"><label>Custom PCF Widget</label><div class="val">Active Subgrid / Timeline</div></div>
+      <div class="subhead">Related Orders (Async Subgrid)</div>
+      <div class="mock-wide" data-id="orders_grid-subgrid" data-lp-id="ReadOnlyGrid|orders_grid" style="border:1px solid #dfe4ec;border-radius:4px;background:#fff;padding:8px 12px;font-size:12px;min-height:62px;">
+        <div class="mock-grid-loading" role="progressbar" aria-busy="true" style="color:#6b7a90;">Loading subgrid…</div>
+      </div>
+      <div class="subhead">Custom Web Resource</div>
+      <div class="mock-wide" data-id="contoso_webresource-iframe" style="min-width:0;">
+        <iframe class="mock-webresource" title="contoso_webresource" src="/webresource.html" style="width:100%;height:84px;border:1px solid #dfe4ec;border-radius:4px;background:#fff;"></iframe>
+      </div>
+    </div>
+  </section>
+</template>
 
 <script>
 (function () {
@@ -135,6 +160,58 @@
     { name: "emailaddress1", label: "Email", type: "standard", attrType: "string", value: "", required: true }
   ];
   window.__fwMockDefs = defs;
+
+  // ---- UCI-style lazy tabs: only the active tab section is mounted in the DOM ----
+  (function initMockTabs() {
+    var list = document.getElementById("tablist_0");
+    var content = document.getElementById("form-tab-content");
+    if (!list || !content) { return; }
+    var tabDefs = { summary: "general", details: "extra" };
+    var items = Array.prototype.slice.call(list.querySelectorAll("li[role=\"tab\"]"));
+    var current = "summary";
+    var hydrateSubgrid = function () {
+      var grid = content.querySelector("[data-lp-id=\"ReadOnlyGrid|orders_grid\"]");
+      if (!grid) { return; }
+      // Simulate a slow Dataverse subgrid fetch that finishes after the tab is shown.
+      setTimeout(function () {
+        if (!grid.isConnected) { return; }
+        grid.innerHTML = "<div role=\"row\" style=\"display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 0;\"><span role=\"gridcell\">Order 1001</span><span role=\"gridcell\">Approved</span></div><div role=\"row\" style=\"display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 0;\"><span role=\"gridcell\">Order 1002</span><span role=\"gridcell\">Pending</span></div>";
+      }, 700);
+    };
+    var render = function (name) {
+      content.innerHTML = "";
+      if (!tabDefs[name]) { return; }
+      var tpl = document.getElementById("tpl-tab-" + tabDefs[name]);
+      if (tpl) { content.appendChild(tpl.content.cloneNode(true)); }
+      if (name === "details") { hydrateSubgrid(); }
+      window.__fwMockTabRendered = (window.__fwMockTabRendered || 0) + 1;
+    };
+    var activate = function (name) {
+      current = name;
+      items.forEach(function (li) {
+        var did = String(li.getAttribute("data-id") || "").toLowerCase();
+        var key = did.replace(/^tablist-/, "").replace(/_tab$/, "");
+        if (!tabDefs[key]) { return; }
+        var on = key === name;
+        li.setAttribute("aria-selected", on ? "true" : "false");
+        li.classList.toggle("active", on);
+      });
+    };
+    list.addEventListener("click", function (ev) {
+      var li = ev.target && ev.target.closest ? ev.target.closest("li[role=\"tab\"]") : null;
+      if (!li) { return; }
+      var did = String(li.getAttribute("data-id") || "").toLowerCase();
+      var name = did.replace(/^tablist-/, "").replace(/_tab$/, "");
+      if (!tabDefs[name]) { return; }
+      activate(name);
+      // UCI unmounts the previous tab and lazily mounts the new tab content.
+      content.innerHTML = "";
+      setTimeout(function () {
+        if (current === name) { render(name); }
+      }, 70);
+    });
+    render("summary");
+  })();
 
   var attrs = defs.map(makeAttr);
 
@@ -188,8 +265,8 @@
           getAll: function () {
             if (this._list) { return this._list; }
             this._list = [
-              { getName: function () { return "summary"; }, getVisible: function () { return true; }, setVisible: function () {}, getDisplayState: function () { return "expanded"; }, setDisplayState: function (s) { this._state = s; window.__fwTabState = s; }, sections: { getAll: function () { return []; } } },
-              { getName: function () { return "details"; }, getVisible: function () { return true; }, setVisible: function () {}, getDisplayState: function () { return "expanded"; }, setDisplayState: function (s) { this._state = s; window.__fwTabState = s; }, sections: { getAll: function () { return []; } } }
+              { getName: function () { return "summary"; }, getLabel: function () { return "Summary"; }, getVisible: function () { return true; }, setVisible: function () {}, getDisplayState: function () { return this._state || "expanded"; }, setDisplayState: function (s) { this._state = s; window.__fwTabState = s; }, setFocus: function () {}, sections: { getAll: function () { return [{ getName: function () { return "general"; }, getLabel: function () { return "Account Information"; }, getVisible: function () { return true; }, controls: { getAll: function () { return controls.slice(0, 4); } } }]; } } },
+              { getName: function () { return "details"; }, getLabel: function () { return "Details"; }, getVisible: function () { return true; }, setVisible: function () {}, getDisplayState: function () { return this._state || "expanded"; }, setDisplayState: function (s) { this._state = s; window.__fwTabState = s; }, setFocus: function () {}, sections: { getAll: function () { return [{ getName: function () { return "extra"; }, getLabel: function () { return "Additional Details"; }, getVisible: function () { return true; }, controls: { getAll: function () { return controls.slice(4, 7); } } }]; } } }
             ];
             return this._list;
           },
@@ -305,7 +382,10 @@
         if (path.indexOf("$expand=Audit") > -1) {
           return jsonResponse({ error: { message: "Could not find a property named 'Audit' on type 'Microsoft.Dynamics.CRM.EntityMetadata'." } }, 400);
         }
-        return jsonResponse({ LogicalName: "account", DisplayName: { UserLocalizedLabel: { Label: "Account" } }, MetadataId: "entity-meta-1", EntitySetName: "accounts", IsAuditEnabled: { Value: true }, ChangeTrackingEnabled: true, IsCustomEntity: false, IsManaged: false, TableType: "Standard", IsValidForAdvancedFind: { Value: true }, IsRecycleBinEnabled: true });
+        if (path.indexOf("IsRecycleBinEnabled") > -1) {
+          return jsonResponse({ error: { message: "Could not find a property named 'IsRecycleBinEnabled' on type 'Microsoft.Dynamics.CRM.EntityMetadata'." } }, 400);
+        }
+        return jsonResponse({ LogicalName: "account", DisplayName: { UserLocalizedLabel: { Label: "Account" } }, MetadataId: "entity-meta-1", EntitySetName: "accounts", IsAuditEnabled: { Value: true }, ChangeTrackingEnabled: true, IsCustomEntity: false, IsManaged: false, TableType: "Standard", IsValidForAdvancedFind: { Value: true }, HasNotes: true, HasActivities: true });
       }
       if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes(LogicalName='industrycode')/Microsoft.Dynamics.CRM.calculated") === 0 ||
           path.indexOf("EntityDefinitions(LogicalName='account')/Attributes(LogicalName='industrycode')/Microsoft.Dynamics.CRM.rollup") === 0 ||
@@ -336,11 +416,19 @@
       if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes/Microsoft.Dynamics.CRM.BooleanAttributeMetadata?$select=LogicalName&$expand=OptionSet") === 0) {
         return jsonResponse({ value: [{ LogicalName: "donotemail", OptionSet: mockOptionSets.donotemail }] });
       }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes/Microsoft.Dynamics.CRM.StringAttributeMetadata") === 0) {
+        return jsonResponse({ value: [{ LogicalName: "accountnumber", SourceType: 1, FormulaDefinition: "CONCAT(\"ACC-\", industrycode)" }] });
+      }
+      if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes/Microsoft.Dynamics.CRM.PicklistAttributeMetadata?$select=LogicalName,SourceType,FormulaDefinition") === 0) {
+        return jsonResponse({ value: [{ LogicalName: "contoso_tier", SourceType: 3, FormulaDefinition: "If(industrycode = 11, \"Gold\", \"Silver\")" }] });
+      }
       if (path.indexOf("EntityDefinitions(LogicalName='account')/Attributes") === 0) {
+        if (/FormulaDefinition|AutoNumberFormat/.test(path)) {
+          return jsonResponse({ error: { message: "Could not find a property named 'FormulaDefinition' on type 'Microsoft.Dynamics.CRM.AttributeMetadata'." } }, 400);
+        }
         return jsonResponse({ value: mockExtendedAttributes.map(function (a) {
           var st = a.LogicalName === "accountnumber" ? 1 : (a.LogicalName === "contoso_tier" ? 3 : 0);
-          var fd = a.LogicalName === "accountnumber" ? "CONCAT(\"ACC-\", industrycode)" : (a.LogicalName === "contoso_tier" ? "If(industrycode = 11, \"Gold\", \"Silver\")" : null);
-          return Object.assign({}, a, { SourceType: st, FormulaDefinition: fd });
+          return Object.assign({}, a, { SourceType: st });
         }) });
       }
       if (path.indexOf("EntityDefinitions(LogicalName='account')/OneToManyRelationships") === 0) {
@@ -369,6 +457,9 @@
         ] });
       }
       if (path.indexOf("Microsoft.Dynamics.CRM.RetrieveDependenciesForDelete") === 0) {
+        return jsonResponse({ error: { message: "Resource not found for the segment 'Microsoft.Dynamics.CRM.RetrieveDependenciesForDelete'. Unbound functions must not use the Microsoft.Dynamics.CRM. prefix." } }, 404);
+      }
+      if (path.indexOf("RetrieveDependenciesForDelete") === 0) {
         if (path.indexOf("ComponentType=@p2") === -1 || path.indexOf("&@p2=2") === -1 || path.indexOf("@p1=") === -1) {
           return jsonResponse({ error: { message: "RetrieveDependenciesForDelete requires ObjectId=@p1 (raw GUID) and ComponentType=@p2 (2 for Attribute)." } }, 400);
         }
@@ -389,14 +480,13 @@
         return jsonResponse({ value: [{ name: "contoso_/scripts/account.js", webresourcetype: 3, content: btoa("function onLoad(executionContext) {\n  // mock source\n  console.log('loaded');\n}") }] });
       }
       if (path.indexOf("Microsoft.Dynamics.CRM.RetrieveRecordChangeHistory") > -1) {
-        // Bound function on a record is rejected; only the unbound call with Target=@p is valid.
-        if (path.indexOf("accounts(") === 0) {
-          return jsonResponse({ error: { message: "RetrieveRecordChangeHistory must be called as an unbound function with Target=@p." } }, 400);
-        }
+        return jsonResponse({ error: { message: "Resource not found for the segment 'Microsoft.Dynamics.CRM.RetrieveRecordChangeHistory'. Unbound functions must not use the Microsoft.Dynamics.CRM. prefix." } }, 404);
+      }
+      if (path.indexOf("RetrieveRecordChangeHistory") === 0) {
         return jsonResponse({ AuditDetailCollection: { AuditDetails: [
-          { AuditRecord: { CreatedOn: "2026-01-05T08:00:00Z", Operation: 1, UserId: { Name: "Wade Zhong" }, "userid@OData.Community.Display.V1.FormattedValue": "Wade Zhong" }, OldValue: {}, NewValue: { name: "Contoso Ltd." } },
-          { AttributeMask: "name", OldValue: { name: "Old Name" }, NewValue: { name: "Contoso Ltd." }, "oldvalue@OData.Community.Display.V1.FormattedValue": "Old Name", "newvalue@OData.Community.Display.V1.FormattedValue": "Contoso Ltd.", AuditRecord: { CreatedOn: "2026-01-06T09:30:00Z", Operation: 2, UserId: { Name: "Maya Chen" }, "userid@OData.Community.Display.V1.FormattedValue": "Maya Chen" } },
-          { AttributeMask: "telephone1", OldValue: { telephone1: "(425) 555-0000" }, NewValue: { telephone1: "+1 (425) 555-0142" }, AuditRecord: { CreatedOn: "2026-01-07T10:00:00Z", Operation: 2, UserId: { Name: "Wade Zhong" }, "userid@OData.Community.Display.V1.FormattedValue": "Wade Zhong" } }
+          { AuditRecord: { createdon: "2026-01-05T08:00:00Z", operation: 1, "_userid_value@OData.Community.Display.V1.FormattedValue": "Wade Zhong" }, OldValue: {}, NewValue: { name: "Contoso Ltd." } },
+          { AttributeMask: "name", OldValue: { name: "Old Name" }, NewValue: { name: "Contoso Ltd." }, "oldvalue@OData.Community.Display.V1.FormattedValue": "Old Name", "newvalue@OData.Community.Display.V1.FormattedValue": "Contoso Ltd.", AuditRecord: { createdon: "2026-01-06T09:30:00Z", operation: 2, "_userid_value@OData.Community.Display.V1.FormattedValue": "Maya Chen" } },
+          { AttributeMask: "telephone1", OldValue: { telephone1: "(425) 555-0000" }, NewValue: { telephone1: "+1 (425) 555-0142" }, AuditRecord: { createdon: "2026-01-07T10:00:00Z", operation: 2, "_userid_value@OData.Community.Display.V1.FormattedValue": "Wade Zhong" } }
         ] } });
       }
       if (path.indexOf("/Microsoft.Dynamics.CRM.RetrievePrincipalAccess") > -1) {
@@ -416,7 +506,10 @@
       if (path.indexOf("principalobjectaccessset?") === 0) {
         return jsonResponse({ value: [{ principalid: "team-1", accessrightsmask: 3, inheritedaccessrightsmask: 0, objectid: "3f2a9c1e-8b4d-4c2a-9e71-5d0f6a1b2c3d", objecttypecode: "account" }] });
       }
-      if (path.indexOf("accounts(3f2a9c1e-8b4d-4c2a-9e71-5d0f6a1b2c3d)/Microsoft.Dynamics.CRM.RetrieveSharedPrincipalsAndAccess") > -1) {
+      if (path.indexOf("Microsoft.Dynamics.CRM.RetrieveSharedPrincipalsAndAccess") > -1) {
+        return jsonResponse({ error: { message: "RetrieveSharedPrincipalsAndAccess is an unbound function (no Microsoft.Dynamics.CRM. prefix)." } }, 404);
+      }
+      if (path.indexOf("RetrieveSharedPrincipalsAndAccess") === 0) {
         return jsonResponse({ PrincipalAccesses: [{ Principal: { Name: "Sales Team", Id: "team-2" }, AccessRights: "ReadAccess, WriteAccess", InheritedAccessRightsMask: 0 }] });
       }
       if (path.indexOf("environmentvariabledefinitions?") === 0) {
@@ -439,20 +532,26 @@
         return jsonResponse({ error: { message: "The entity set is msdyn_componentlayers (plural)." } }, 404);
       }
       if (path.indexOf("msdyn_componentlayers?") === 0) {
+        if (/msdyn_ismanaged|msdyn_solutionid|msdyn_modifiedon|msdyn_description|msdyn_solutionversion/.test(path)) {
+          return jsonResponse({ error: { message: "Invalid column selected on msdyn_componentlayer." } }, 400);
+        }
         return jsonResponse({ value: [
-          { msdyn_componentlayerid: "cl-1", msdyn_solutioncomponentname: "SystemForm", msdyn_solutionname: "Active", msdyn_componentid: "form-1", msdyn_order: 2, msdyn_ismanaged: false, msdyn_description: "Active layer", msdyn_modifiedon: "2026-01-07T10:00:00Z" },
-          { msdyn_componentlayerid: "cl-2", msdyn_solutioncomponentname: "SystemForm", msdyn_solutionname: "ContosoCore", msdyn_componentid: "form-1", msdyn_order: 1, msdyn_ismanaged: true, msdyn_description: "Managed", msdyn_modifiedon: "2026-01-01T10:00:00Z", msdyn_solutionversion: "1.2.3.4" }
+          { msdyn_componentlayerid: "cl-1", msdyn_name: "Account Main", msdyn_solutioncomponentname: "SystemForm", msdyn_solutionname: "Active", msdyn_publishername: "Default Publisher", msdyn_componentid: "form-1", msdyn_order: 2, msdyn_overwritetime: "2026-01-07T10:00:00Z" },
+          { msdyn_componentlayerid: "cl-2", msdyn_name: "Account Main", msdyn_solutioncomponentname: "SystemForm", msdyn_solutionname: "ContosoCore", msdyn_publishername: "Contoso", msdyn_componentid: "form-1", msdyn_order: 1, msdyn_overwritetime: "2026-01-01T10:00:00Z" }
         ] });
       }
       if (path.indexOf("plugintracelogs?") === 0 || path === "plugintracelogs") {
         var traceAll = [
-          { plugintracelogid: "ptl-1", typename: "Contoso.Plugins.AccountPlugin", messagename: "Update", primaryentity: "account", primaryentityid: "3f2a9c1e-8b4d-4c2a-9e71-5d0f6a1b2c3d", createdon: "2026-01-07T10:00:00Z", mode: 1, operationtype: 1, depth: 1, performanceexecutionduration: 12, messageblock: "Entering plugin\nSetting field", exceptiondetails: "", pluginstepid: "step-1", correlationid: "corr-1" },
-          { plugintracelogid: "ptl-2", typename: "Contoso.Plugins.AccountPlugin", messagename: "Create", primaryentity: "account", primaryentityid: "3f2a9c1e-8b4d-4c2a-9e71-5d0f6a1b2c3d", createdon: "2026-01-07T09:00:00Z", mode: 0, operationtype: 1, depth: 1, performanceexecutionduration: 30, messageblock: "Before\nAfter", exceptiondetails: "System.InvalidOperationException: Booom\n   at Contoso.Plugins.AccountPlugin.Execute()", pluginstepid: "step-2", correlationid: "corr-2" },
-          { plugintracelogid: "ptl-3", typename: "Contoso.Plugins.ContactPlugin", messagename: "Update", primaryentity: "contact", primaryentityid: "", createdon: "2026-01-07T08:00:00Z", mode: 1, operationtype: 1, depth: 2, performanceexecutionduration: 5, messageblock: "Contact log", exceptiondetails: "", pluginstepid: "step-3", correlationid: "corr-3" }
+          { plugintracelogid: "ptl-1", typename: "Contoso.Plugins.AccountPlugin", messagename: "Update", primaryentity: "account", createdon: "2026-01-07T10:00:00Z", mode: 1, operationtype: 1, depth: 1, performanceexecutionduration: 12, messageblock: "Entering plugin\nSetting field", exceptiondetails: "", pluginstepid: "step-1", correlationid: "corr-1" },
+          { plugintracelogid: "ptl-2", typename: "Contoso.Plugins.AccountPlugin", messagename: "Create", primaryentity: "account", createdon: "2026-01-07T09:00:00Z", mode: 0, operationtype: 1, depth: 1, performanceexecutionduration: 30, messageblock: "Before\nAfter", exceptiondetails: "System.InvalidOperationException: Booom\n   at Contoso.Plugins.AccountPlugin.Execute()", pluginstepid: "step-2", correlationid: "corr-2" },
+          { plugintracelogid: "ptl-3", typename: "Contoso.Plugins.ContactPlugin", messagename: "Update", primaryentity: "contact", createdon: "2026-01-07T08:00:00Z", mode: 1, operationtype: 1, depth: 2, performanceexecutionduration: 5, messageblock: "Contact log", exceptiondetails: "", pluginstepid: "step-3", correlationid: "corr-3" }
         ];
         var decodedTraceQuery = decodeURIComponent(path);
         if (/created_on/i.test(decodedTraceQuery)) {
           return jsonResponse({ error: { message: "Unknown property 'created_on'. The logical name is 'createdon'." } }, 400);
+        }
+        if (/primaryentityid/i.test(decodedTraceQuery)) {
+          return jsonResponse({ error: { message: "Could not find a property named 'primaryentityid' on type 'Microsoft.Dynamics.CRM.plugintracelog'." } }, 400);
         }
         if (/primaryentity eq 'account'/.test(decodedTraceQuery)) {
           traceAll = traceAll.filter(function (t) { return t.primaryentity === "account"; });
@@ -557,8 +656,8 @@
           return jsonResponse({ error: { message: "sdkmessageprocessingsteps does not have a primaryentity column." } }, 400);
         }
         return jsonResponse({ value: [
-          { sdkmessageprocessingstepid: "step-1", name: "Contoso.Account.PreUpdateSync", stage: 20, mode: 0, rank: 1, filteringattributes: "name,telephone1", statecode: 0, statuscode: 1, _sdkmessageid_value: "msg-update", _sdkmessagefilterid_value: "flt-1" },
-          { sdkmessageprocessingstepid: "step-2", name: "Contoso.Account.PostCreateAsync", stage: 40, mode: 1, rank: 2, filteringattributes: "", statecode: 0, statuscode: 1, _sdkmessageid_value: "msg-create", _sdkmessagefilterid_value: "flt-2" }
+          { sdkmessageprocessingstepid: "step-1", name: "Contoso.Account.PreUpdateSync", description: "Validates account number before update", configuration: "{\"strict\":true}", stage: 20, mode: 0, rank: 1, filteringattributes: "name,telephone1", statecode: 0, statuscode: 1, _sdkmessageid_value: "msg-update", _sdkmessagefilterid_value: "flt-1", plugintypeid: { typename: "Contoso.Plugins.AccountPreUpdatePlugin", friendlyname: "AccountPreUpdatePlugin", assemblyname: "Contoso.Plugins", pluginassemblyid: { name: "Contoso.Plugins", version: "1.2.0.0", isolationmode: 2 } } },
+          { sdkmessageprocessingstepid: "step-2", name: "Contoso.Account.PostCreateAsync", stage: 40, mode: 1, rank: 2, filteringattributes: "", statecode: 0, statuscode: 1, _sdkmessageid_value: "msg-create", _sdkmessagefilterid_value: "flt-2", plugintypeid: { typename: "Contoso.Plugins.AccountPostCreateSync", friendlyname: "AccountPostCreateSync", assemblyname: "Contoso.Plugins", pluginassemblyid: { name: "Contoso.Plugins", version: "1.2.0.0", isolationmode: 2 } } }
         ] });
       }
       if (path.indexOf("sdkmessageprocessingstepimages?") === 0) {

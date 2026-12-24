@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Form Workbench for Dataverse",
   "short_name": "Form Bench",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "Developer workbench for Dataverse forms: inspect records, reveal fields, show schema names, run FetchXML and jump fast.",
   "minimum_chrome_version": "116",
   "icons": {

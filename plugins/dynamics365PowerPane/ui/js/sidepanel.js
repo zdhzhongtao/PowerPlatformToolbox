@@ -22,7 +22,7 @@
     var ENV_RULES_KEY = "fw-env-rules";
 
     var FORM_ONLY_IDS = ["fw-action-enable-all-fields", "fw-action-show-all-fields", "fw-action-disable-field-requirement",
-        "fw-action-god-mode", "fw-action-schema-names", "fw-action-schema-names-as-desc", "fw-action-schema-names-in-brackets",
+        "fw-action-god-mode", "fw-action-schema-names-as-desc", "fw-action-schema-names-in-brackets",
         "fw-action-show-optionset-values", "fw-action-optionset-viewer", "fw-action-smart-fill",
         "fw-action-show-dirty-fields", "fw-action-toggle-tabs", "fw-action-clone-record", "fw-action-refresh-form",
         "fw-action-form-events", "fw-action-find-field-in-form", "fw-action-refresh-no-save",

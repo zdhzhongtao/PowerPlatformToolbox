@@ -855,6 +855,11 @@
     gap: 16px;
 }
 
+.fw-modal-head > div {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
 #fw-popup .fw-close,
 .fw-modal-head .fw-close {
     color: var(--fw-muted);
@@ -887,6 +892,8 @@
     letter-spacing: -0.015em;
     color: var(--fw-text);
     height: auto;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .fw-popup-description {
@@ -895,6 +902,8 @@
     font-size: 12.5px;
     line-height: 1.5;
     color: var(--fw-muted);
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 #fw-popup ul {
@@ -1375,6 +1384,25 @@
     padding: 8px 12px;
     border-bottom: 1px solid var(--fw-row-border);
     white-space: nowrap;
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fw-table td.fw-row-actions,
+.fw-table td.fw-td-actions {
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.fw-split .fw-table td {
+    max-width: 190px;
+}
+
+.fw-split .fw-table td.fw-row-actions,
+.fw-split .fw-table td.fw-td-actions {
+    max-width: none;
 }
 
 .fw-table tbody tr:last-child td {
@@ -1391,8 +1419,33 @@
 
 .fw-table td.fw-cell-wrap {
     white-space: normal;
+    overflow-wrap: anywhere;
     word-break: break-word;
-    max-width: 380px;
+    max-width: 320px;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.fw-split .fw-table td.fw-cell-wrap {
+    max-width: 210px;
+}
+
+.fw-trunc-line {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fw-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
 }
 
 .fw-table a.fw-link {
@@ -1417,6 +1470,9 @@
     border-radius: 5px;
     cursor: pointer;
     transition: background 0.12s;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .fw-copyable:hover {
@@ -1433,6 +1489,9 @@
     font-size: 10.5px;
     font-weight: 600;
     white-space: nowrap;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .fw-status-pill {
@@ -1807,6 +1866,37 @@
     font-weight: 600;
 }
 
+.fw-os-field-name {
+    cursor: pointer;
+}
+
+.fw-os-field-name:hover {
+    text-decoration: underline dotted;
+}
+
+.fw-os-copy-all {
+    -webkit-appearance: none;
+    appearance: none;
+    border: 1px solid var(--fw-border);
+    background: var(--fw-surface);
+    color: var(--fw-muted);
+    border-radius: 5px;
+    padding: 1px 7px;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.5;
+    cursor: pointer;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
+.fw-os-copy-all:hover {
+    color: var(--fw-accent);
+    border-color: var(--fw-accent);
+    background: var(--fw-accent-soft);
+}
+
 .fw-os-opt {
     display: flex;
     align-items: center;
@@ -1896,6 +1986,26 @@
     min-width: 0;
 }
 
+.fw-split > .fw-panel {
+    overflow-x: hidden;
+    overflow-y: auto;
+    max-height: 56vh;
+}
+
+.fw-detail-title {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--fw-text);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
 .fw-panel-title {
     margin: 0 0 6px;
     font-size: 10.5px;
@@ -1903,6 +2013,9 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--fw-muted);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .fw-code {
@@ -1933,8 +2046,12 @@
 /* Key-value grid (context panel, environment, metadata) */
 .fw-kv {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
     gap: 8px 12px;
+}
+
+.fw-split .fw-kv {
+    grid-template-columns: repeat(auto-fill, minmax(min(185px, 100%), 1fr));
 }
 
 .fw-kv-item {
@@ -2318,12 +2435,16 @@
     font-size: 12.5px;
     font-weight: 650;
     color: var(--fw-text);
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .fw-nav-card small {
     font-size: 10.5px;
     color: var(--fw-muted);
     line-height: 1.4;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .fw-nav-section-title {
@@ -2361,6 +2482,8 @@
     font-size: 11.5px;
     color: var(--fw-muted);
     margin: 6px 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .fw-warn-text {
@@ -2443,4 +2566,85 @@
     #fw-search {
         padding-right: 12px;
     }
+}
+
+/* ==========================================================================
+   Stateful dock toggle badge & In-page All-Tabs floating restore pill
+   ========================================================================== */
+.fw-item.fw-item-on {
+    background: rgba(var(--fw-cat-rgb, 79, 70, 229), 0.16);
+    box-shadow: inset 0 0 0 1px rgba(var(--fw-cat-rgb, 79, 70, 229), 0.45);
+}
+
+.fw-item.fw-item-on::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    margin-left: auto;
+    flex: 0 0 auto;
+}
+
+#fw-alltabs-pill {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    z-index: 2147483150;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--fw-border-strong);
+    background: var(--fw-surface);
+    color: var(--fw-text);
+    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.24);
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+#fw-alltabs-pill .fw-pill-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    flex: 0 0 auto;
+}
+
+#fw-alltabs-pill button {
+    -webkit-appearance: none;
+    appearance: none;
+    border: 1px solid var(--fw-accent);
+    background: var(--fw-accent);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+#fw-alltabs-pill button:hover {
+    background: var(--fw-accent-hover);
+}
+
+.fw-event-fn,
+.fw-event-row,
+.fw-layer-card > div,
+.fw-os-card h4 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.fw-os-card h4 code {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }

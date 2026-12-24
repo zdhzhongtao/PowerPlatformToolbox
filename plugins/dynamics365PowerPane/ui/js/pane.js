@@ -1029,9 +1029,10 @@
                     if (root) {
                         root.setAttribute("data-fw-page-type", isFormPage ? "form" : "other");
                         var formOnly = ["fw-action-enable-all-fields", "fw-action-show-all-fields", "fw-action-disable-field-requirement",
-                            "fw-action-god-mode", "fw-action-schema-names", "fw-action-schema-names-as-desc", "fw-action-schema-names-in-brackets",
+                            "fw-action-god-mode", "fw-action-schema-names-as-desc", "fw-action-schema-names-in-brackets",
                             "fw-action-show-optionset-values", "fw-action-optionset-viewer", "fw-action-smart-fill",
                             "fw-action-show-dirty-fields", "fw-action-toggle-tabs", "fw-action-clone-record", "fw-action-refresh-form",
+                            "fw-action-form-events", "fw-action-find-field-in-form", "fw-action-refresh-no-save",
                             "fw-action-record-diff"];
                         formOnly.forEach(function (id) {
                             var el = document.getElementById(id);
@@ -1493,38 +1494,6 @@
                             } catch (e) { }
                         });
                         FormWorkbench.UI.ShowNotification("Required level cleared on all fields.");
-                    } catch (e) {
-                        FormWorkbench.Errors.WrongPageWarning();
-                    }
-                });
-
-                $("#fw-action-schema-names").click(function () {
-                    try {
-                        var updateStatus = null;
-                        Xrm.Page.ui.controls.forEach(function (a) {
-                            try {
-                                if (a && a.setLabel && a.getName) {
-                                    if (!a._$originalLabel) {
-                                        a._$originalLabel = a.getLabel();
-                                    }
-                                    if (a._$labelMode === "schema") {
-                                        a.setLabel(a._$originalLabel);
-                                        a._$labelMode = null;
-                                        a._$originalLabel = null;
-                                        updateStatus = "rollback";
-                                    } else {
-                                        a.setLabel(a.getName());
-                                        a._$labelMode = "schema";
-                                        updateStatus = "update";
-                                    }
-                                }
-                            } catch (e) { }
-                        });
-                        if (updateStatus === "update") {
-                            FormWorkbench.UI.ShowNotification("Labels replaced with schema names.");
-                        } else if (updateStatus === "rollback") {
-                            FormWorkbench.UI.ShowNotification("Original labels restored.");
-                        }
                     } catch (e) {
                         FormWorkbench.Errors.WrongPageWarning();
                     }
@@ -2100,7 +2069,7 @@
                             + (appId ? "&appid=" + encodeURIComponent(appId) : "")
                             + "&extraqs=" + encodeURIComponent("?" + collectedFields.join("&"));
 
-                        window.open(createUrl, "_blank", "location=no,menubar=no,status=no,toolbar=no,noopener,noreferrer");
+                        window.open(createUrl, "_blank", "noopener,noreferrer");
                     } catch (e) {
                         FormWorkbench.Errors.WrongPageWarning();
                     }
@@ -2759,6 +2728,7 @@
                     if (q && hay.indexOf(q) === -1) { return false; }
                     if ($("#fw-allfields-only-nonempty").prop("checked") && row.value === "") { return false; }
                     if ($("#fw-allfields-only-dirty").prop("checked") && !row.isDirty) { return false; }
+                    if ($("#fw-allfields-only-offform").prop("checked") && row.onForm) { return false; }
                     if ($("#fw-allfields-only-custom").prop("checked")) {
                         var prefix = ($("#fw-allfields-prefix").val() || "").trim().toLowerCase();
                         if (prefix && row.logical.toLowerCase().indexOf(prefix) !== 0) { return false; }
@@ -2833,6 +2803,7 @@
                         $("#fw-allfields-filter").val("");
                         $("#fw-allfields-only-nonempty").prop("checked", false);
                         $("#fw-allfields-only-dirty").prop("checked", false);
+                        $("#fw-allfields-only-offform").prop("checked", false);
                         $("#fw-allfields-only-custom").prop("checked", false);
                         var rememberedPrefix = readAllFieldsPrefix();
                         $("#fw-allfields-prefix").val(rememberedPrefix);
@@ -2912,6 +2883,7 @@
                                     logical: logical,
                                     value: valueText === null || valueText === undefined ? "" : String(valueText),
                                     type: attrType,
+                                    onForm: Object.prototype.hasOwnProperty.call(formLabels, logical) || Object.prototype.hasOwnProperty.call(formTypes, logical),
                                     isDirty: !!formDirty[logical],
                                     rawValue: raw === undefined ? null : raw,
                                     rawKey: rawKey,
@@ -2941,9 +2913,13 @@
                     var $body = $("#fw-allfields-body").empty();
                     rows.forEach(function (row, rowIndex) {
                         var $tr = $("<tr></tr>").attr("data-row-index", String(rowIndex)).attr("data-logical", row.logical);
-                        $("<td></td>").text(row.label || "").appendTo($tr);
+                        var $labelCell = $("<td></td>").attr("title", row.label || "").text(row.label || "");
+                        if (row.onForm === false) {
+                            $labelCell.append(" ").append($("<span class='fw-type-badge'></span>").text(T("Off-form", "表单外")));
+                        }
+                        $labelCell.appendTo($tr);
                         var $code = $("<code class='fw-copyable'></code>")
-                            .attr("title", T("Click to copy", "点击复制"))
+                            .attr("title", row.logical + " — " + T("Click to copy", "点击复制"))
                             .text(row.logical)
                             .on("click", function () {
                                 var name = row.logical;
@@ -2960,11 +2936,11 @@
                         if (row.value === "") {
                             $("<span class='fw-muted-empty'></span>").text(T("(empty)", "（空）")).appendTo($valCell);
                         } else {
-                            $valCell.text(row.value);
+                            $valCell.attr("title", row.value).text(row.value);
                         }
                         $valCell.appendTo($tr);
                         $("<td></td>").append($("<span class='fw-type-badge'></span>").text(row.type || "")).appendTo($tr);
-                        var $actCell = $("<td></td>");
+                        var $actCell = $("<td class='fw-td-actions'></td>");
                         if (row.logical !== "createdon" && row.logical !== "modifiedon") {
                             var $editBtn = $("<button type='button' class='fw-link-btn fw-af-edit'></button>")
                                 .attr("title", T("Edit via Web API PATCH", "通过 Web API PATCH 修改"))
@@ -3048,6 +3024,9 @@
                         $input.append($("<option></option>").val("__NULL__").text(T("Set null", "设为 null")));
                         $input.append($("<option></option>").val("true").text("true / Yes"));
                         $input.append($("<option></option>").val("false").text("false / No"));
+                        if (row.rawValue !== null && row.rawValue !== undefined) {
+                            $input.val(String(!!row.rawValue));
+                        }
                     } else if (/Lookup|Owner|Customer|PartyList/i.test(row.type || "")) {
                         $input = $("<input type='text'/>").attr("placeholder", "GUID").val(row.hasValue ? String(row.rawValue) : "");
                     } else if (/datetime/i.test(type)) {
@@ -3162,7 +3141,7 @@
                     }
                 });
 
-                $("#fw-allfields-filter, #fw-allfields-only-nonempty, #fw-allfields-only-dirty, #fw-allfields-only-custom, #fw-allfields-prefix").on("input change", function () {
+                $("#fw-allfields-filter, #fw-allfields-only-nonempty, #fw-allfields-only-dirty, #fw-allfields-only-offform, #fw-allfields-only-custom, #fw-allfields-prefix").on("input change", function () {
                     if (this.id === "fw-allfields-prefix") {
                         writeAllFieldsPrefix(this.value);
                     }
@@ -3821,18 +3800,21 @@
                         });
                     });
                     var sharesPromise = fwGetEntitySetName(entityName).then(function (entitySetName) {
-                    return request("principalobjectaccessset?$select=principalid,accessrightsmask,inheritedaccessrightsmask,objectid,objecttypecode,principaltypecode&$filter=objectid eq " + recordId + " and objecttypecode eq '" + entityName + "'", false)
-                        .catch(function () {
-                            return request(encodeURIComponent(entitySetName) + "(" + encodeURIComponent(recordId) + ")/Microsoft.Dynamics.CRM.RetrieveSharedPrincipalsAndAccess", true);
-                        })
-                        .then(function (d) {
-                            if (d && Array.isArray(d.value)) { return d.value; }
-                            if (d && Array.isArray(d.PrincipalAccesses)) { return d.PrincipalAccesses.map(function (s) { var p = s.Principal || {}; return { principalid: p.Name || p.Id || "", accessrightsmask: s.AccessRights, inheritedaccessrightsmask: s.InheritedAccessRightsMask }; }); }
-                            return null;
-                        });
-                }).catch(function () { return null; });
+                        var sharedTarget = encodeURIComponent(JSON.stringify({ "@odata.id": entitySetName + "(" + recordId + ")" }));
+                        return request("principalobjectaccessset?$select=principalid,accessrightsmask,inheritedaccessrightsmask,objectid,objecttypecode,principaltypecode&$filter=objectid eq " + recordId + " and objecttypecode eq '" + entityName + "'", false)
+                            .catch(function () {
+                                // RetrieveSharedPrincipalsAndAccess is an UNBOUND function (no Microsoft.Dynamics.CRM. prefix).
+                                return request("RetrieveSharedPrincipalsAndAccess(Target=@p)?@p=" + sharedTarget, true);
+                            })
+                            .then(function (d) {
+                                if (d && Array.isArray(d.value)) { return d.value; }
+                                if (d && Array.isArray(d.PrincipalAccesses)) { return d.PrincipalAccesses.map(function (s) { var p = s.Principal || {}; return { principalid: p.Name || p.Id || "", accessrightsmask: s.AccessRights, inheritedaccessrightsmask: s.InheritedAccessRightsMask }; }); }
+                                return null;
+                            });
+                    }).catch(function () { return null; });
                     var sharedPrincipalsPromise = fwGetEntitySetName(entityName).then(function (entitySetName) {
-                        return request(encodeURIComponent(entitySetName) + "(" + encodeURIComponent(recordId) + ")/Microsoft.Dynamics.CRM.RetrieveSharedPrincipalsAndAccess", true)
+                        var sharedTarget = encodeURIComponent(JSON.stringify({ "@odata.id": entitySetName + "(" + recordId + ")" }));
+                        return request("RetrieveSharedPrincipalsAndAccess(Target=@p)?@p=" + sharedTarget, true)
                             .then(function (d) { return (d && d.PrincipalAccesses) || []; })
                             .catch(function () { return []; });
                     }).catch(function () { return []; });
@@ -4289,22 +4271,30 @@
                     var host = document.getElementById("fw-layers-body");
                     host.innerHTML = "<p class='fw-note'>" + fwEscape(T("Loading solution layers…", "正在加载解决方案层…")) + "</p>";
                     var entityName = layersState.entityName;
+                    // msdyn_componentlayers is a Virtual Table whose real columns are:
+                    // msdyn_componentlayerid, msdyn_name, msdyn_solutioncomponentname, msdyn_solutionname,
+                    // msdyn_publishername, msdyn_componentid, msdyn_order, msdyn_overwritetime.
+                    var layerCols = "msdyn_componentlayerid,msdyn_name,msdyn_solutioncomponentname,msdyn_solutionname,msdyn_publishername,msdyn_componentid,msdyn_order,msdyn_overwritetime";
+                    var buildLayerQuery = function (compName, compId) {
+                        var flt = "msdyn_solutioncomponentname eq '" + compName + "'" + (compId ? " and msdyn_componentid eq '" + compId + "'" : "");
+                        return "msdyn_componentlayers?$select=" + layerCols + "&$filter=" + flt;
+                    };
                     var queries = [];
                     if (scope === "form" && layersState.formId) {
-                        queries.push("msdyn_componentlayers?$select=msdyn_componentlayerid,msdyn_solutioncomponentname,msdyn_solutionname,msdyn_solutionid,msdyn_componentid,msdyn_order,msdyn_description,msdyn_modifiedon,msdyn_solutionversion,msdyn_ismanaged&$filter=msdyn_solutioncomponentname eq 'SystemForm' and msdyn_componentid eq '" + layersState.formId + "'&$orderby=msdyn_order desc");
+                        queries.push(buildLayerQuery("SystemForm", layersState.formId));
                     }
                     if (scope === "table") {
-                        if (layersState.tableMetadataId) {
-                            queries.push("msdyn_componentlayers?$select=msdyn_componentlayerid,msdyn_solutioncomponentname,msdyn_solutionname,msdyn_solutionid,msdyn_componentid,msdyn_order,msdyn_description,msdyn_modifiedon,msdyn_solutionversion,msdyn_ismanaged&$filter=msdyn_solutioncomponentname eq 'Entity' and msdyn_componentid eq '" + layersState.tableMetadataId + "'&$orderby=msdyn_order desc");
-                        } else {
-                            queries.push("msdyn_componentlayers?$select=msdyn_componentlayerid,msdyn_solutioncomponentname,msdyn_solutionname,msdyn_solutionid,msdyn_componentid,msdyn_order,msdyn_description,msdyn_modifiedon,msdyn_solutionversion,msdyn_ismanaged&$filter=msdyn_solutioncomponentname eq 'Entity'&$orderby=msdyn_order desc");
-                        }
+                        queries.push(buildLayerQuery("Entity", layersState.tableMetadataId || ""));
                     }
                     if (scope === "attribute" && layersState.attributeMetadataId) {
-                        queries.push("msdyn_componentlayers?$select=msdyn_componentlayerid,msdyn_solutioncomponentname,msdyn_solutionname,msdyn_solutionid,msdyn_componentid,msdyn_order,msdyn_description,msdyn_modifiedon,msdyn_solutionversion,msdyn_ismanaged&$filter=msdyn_solutioncomponentname eq 'Attribute' and msdyn_componentid eq '" + layersState.attributeMetadataId + "'&$orderby=msdyn_order desc");
+                        queries.push(buildLayerQuery("Attribute", layersState.attributeMetadataId));
                     }
                     var run = function (q) {
-                        return FormWorkbench.WebApi.fetchJson(q, { annotations: true }).then(function (d) { return (d && d.value) || []; });
+                        return FormWorkbench.WebApi.fetchJson(q, { annotations: true })
+                            .catch(function () {
+                                return FormWorkbench.WebApi.fetchJson(q.replace(/\$select=[^&]+&/, ""), { annotations: true });
+                            })
+                            .then(function (d) { return (d && d.value) || []; });
                     };
                     var fetchTableMeta = (scope === "table" && !layersState.tableMetadataId)
                         ? FormWorkbench.WebApi.fetchJson("EntityDefinitions(LogicalName='" + encodeURIComponent(entityName) + "')?$select=MetadataId", { annotations: true })
@@ -4314,7 +4304,7 @@
                         if (tableMetaId) {
                             layersState.tableMetadataId = tableMetaId;
                             if (scope === "table") {
-                                queries = ["msdyn_componentlayers?$select=msdyn_componentlayerid,msdyn_solutioncomponentname,msdyn_solutionname,msdyn_solutionid,msdyn_componentid,msdyn_order,msdyn_description,msdyn_modifiedon,msdyn_solutionversion,msdyn_ismanaged&$filter=msdyn_solutioncomponentname eq 'Entity' and msdyn_componentid eq '" + tableMetaId + "'&$orderby=msdyn_order desc"];
+                                queries = [buildLayerQuery("Entity", tableMetaId)];
                             }
                         }
                         return Promise.all(queries.map(run));
@@ -4325,15 +4315,15 @@
                             var isActive = solName === "Active";
                             var orderNum = l.msdyn_order == null ? (raw.length - idx) : l.msdyn_order;
                             return {
-                                SolutionName: solName || (isActive ? "Active" : (l.msdyn_solutionid || "(Unknown)")),
-                                SolutionId: l.msdyn_solutionid || "",
-                                SolutionVersion: l.msdyn_solutionversion || "",
-                                ComponentName: l.msdyn_solutioncomponentname || l.msdyn_componentid || "",
+                                SolutionName: solName || (isActive ? "Active" : "(Unknown)"),
+                                SolutionId: "",
+                                SolutionVersion: "",
+                                ComponentName: l.msdyn_name || l.msdyn_solutioncomponentname || l.msdyn_componentid || "",
                                 ComponentTypeName: l.msdyn_solutioncomponentname || "",
-                                IsManaged: l.msdyn_ismanaged === true || /managed/i.test(String(l["msdyn_ismanaged@OData.Community.Display.V1.FormattedValue"] || "")),
+                                IsManaged: !isActive && String(solName).toLowerCase() !== "default",
                                 IsActive: isActive,
-                                LayerDescription: l.msdyn_description || "",
-                                ModifiedOn: l.msdyn_modifiedon || "",
+                                LayerDescription: l.msdyn_publishername || "",
+                                ModifiedOn: l.msdyn_overwritetime || "",
                                 EntityName: entityName,
                                 ObjectId: l.msdyn_componentid || "",
                                 Order: orderNum
@@ -4536,33 +4526,7 @@
                         return;
                     }
                     if (tab === "calculated") {
-                        var encCalc = encodeURIComponent(metadataState.entityName);
-                        // Dataverse rejects the legacy `.calculated` / `.rollup` casts; SourceType / FormulaDefinition
-                        // on the base Attributes collection carries the same information.
-                        FormWorkbench.WebApi.fetchJson("EntityDefinitions(LogicalName='" + encCalc + "')/Attributes?$select=LogicalName,AttributeType,SourceType,FormulaDefinition&$filter=IsValidForRead eq true", { annotations: true }).then(function (data) {
-                            var attrs = (data && data.value) || [];
-                            var sourceTypeLabel = function (st) {
-                                // Dataverse SourceType: 0 = Simple, 1 = Calculated, 2 = Rollup, 3 = Formula (Power Fx)
-                                var n = st === null || st === undefined ? 0 : Number(st);
-                                if (n === 1) { return "Calculated"; }
-                                if (n === 2) { return "Rollup"; }
-                                if (n === 3) { return "Formula"; }
-                                return "";
-                            };
-                            var rows = [];
-                            attrs.forEach(function (a) {
-                                var formula = a.FormulaDefinition || "";
-                                var sourceType = sourceTypeLabel(a.SourceType);
-                                if (!formula && !sourceType) { return; }
-                                rows.push({
-                                    logical: a.LogicalName,
-                                    kind: sourceType || "Calculated",
-                                    definition: formula || "(formula definition not exposed by this environment)"
-                                });
-                            });
-                            rows.sort(function (a, b) { return a.logical.localeCompare(b.logical); });
-                            return rows;
-                        }).then(function (rows) {
+                        fwFetchCalculatedAttributes(metadataState.entityName).then(function (rows) {
                             metadataState.cache[tab] = { rows: rows };
                             renderMetadata(tab, metadataState.cache[tab]);
                         }).catch(function (err) {
@@ -4585,8 +4549,8 @@
                             // RetrieveDependenciesForDelete requires the attribute's metadata id; resolve it first.
                             FormWorkbench.WebApi.fetchJson("EntityDefinitions(LogicalName='" + enc + "')/Attributes(LogicalName='" + encodeURIComponent(field) + "')?$select=MetadataId,LogicalName", { annotations: true }).then(function (attr) {
                                 if (!attr || !attr.MetadataId) { throw new Error("Field not found: " + field); }
-                                // RetrieveDependenciesForDelete expects the raw attribute MetadataId GUID and ComponentType 2 (Attribute).
-                                return FormWorkbench.WebApi.fetchJson("Microsoft.Dynamics.CRM.RetrieveDependenciesForDelete(ObjectId=@p1,ComponentType=@p2)?@p1=" + encodeURIComponent(attr.MetadataId) + "&@p2=2");
+                                // RetrieveDependenciesForDelete is an UNBOUND function (no Microsoft.Dynamics.CRM. prefix).
+                                return FormWorkbench.WebApi.fetchJson("RetrieveDependenciesForDelete(ObjectId=@p1,ComponentType=@p2)?@p1=" + encodeURIComponent(attr.MetadataId) + "&@p2=2");
                             }).then(function (res) {
                                 var deps = (res && res.EntityCollection && res.EntityCollection.Entities) || (res && res.value) || [];
                                 var rows = deps.map(function (d) {
@@ -5232,6 +5196,74 @@
                     return req;
                 };
 
+                // FormulaDefinition is NOT on base AttributeMetadata; query base Attributes for SourceType
+                // first, then query only the needed derived attribute casts for FormulaDefinition.
+                var fwFetchCalculatedAttributes = function (entityName) {
+                    var enc = encodeURIComponent(entityName);
+                    var castForType = {
+                        String: "StringAttributeMetadata",
+                        Memo: "MemoAttributeMetadata",
+                        Integer: "IntegerAttributeMetadata",
+                        BigInt: "BigIntAttributeMetadata",
+                        Decimal: "DecimalAttributeMetadata",
+                        Double: "DoubleAttributeMetadata",
+                        Money: "MoneyAttributeMetadata",
+                        DateTime: "DateTimeAttributeMetadata",
+                        Boolean: "BooleanAttributeMetadata",
+                        Picklist: "PicklistAttributeMetadata"
+                    };
+                    var sourceTypeLabel = function (st, attrType) {
+                        if (/Prompt/i.test(String(attrType || ""))) { return "AI Prompt"; }
+                        var n = st === null || st === undefined ? 0 : Number(st);
+                        if (n === 1) { return "Calculated"; }
+                        if (n === 2) { return "Rollup"; }
+                        if (n === 3) { return "Formula"; }
+                        return "";
+                    };
+                    return FormWorkbench.WebApi.fetchJson(
+                        "EntityDefinitions(LogicalName='" + enc + "')/Attributes?$select=LogicalName,AttributeType,SourceType&$filter=IsValidForRead eq true",
+                        { annotations: true }
+                    ).then(function (data) {
+                        var attrs = (data && data.value) || [];
+                        var matched = [];
+                        var neededCasts = {};
+                        attrs.forEach(function (a) {
+                            var kind = sourceTypeLabel(a.SourceType, a.AttributeType);
+                            if (!kind) { return; }
+                            matched.push({ logical: a.LogicalName, type: a.AttributeType || "", kind: kind, definition: "" });
+                            var cast = castForType[a.AttributeType];
+                            if (cast) { neededCasts[cast] = true; }
+                        });
+                        var castList = Object.keys(neededCasts);
+                        if (!matched.length || !castList.length) {
+                            matched.sort(function (a, b) { return a.logical.localeCompare(b.logical); });
+                            return matched;
+                        }
+                        var base = "EntityDefinitions(LogicalName='" + enc + "')/Attributes";
+                        return Promise.all(castList.map(function (cast) {
+                            return FormWorkbench.WebApi.fetchJson(
+                                base + "/Microsoft.Dynamics.CRM." + cast + "?$select=LogicalName,SourceType,FormulaDefinition&$filter=SourceType ne 0",
+                                { annotations: true }
+                            ).then(function (res) { return (res && res.value) || []; })
+                                .catch(function () { return []; });
+                        })).then(function (groups) {
+                            var formulaMap = {};
+                            groups.forEach(function (list) {
+                                list.forEach(function (item) {
+                                    if (item && item.LogicalName && item.FormulaDefinition) {
+                                        formulaMap[item.LogicalName] = item.FormulaDefinition;
+                                    }
+                                });
+                            });
+                            matched.forEach(function (m) {
+                                m.definition = formulaMap[m.logical] || T("(formula definition not exposed by this environment)", "（当前环境未返回公式定义）");
+                            });
+                            matched.sort(function (a, b) { return a.logical.localeCompare(b.logical); });
+                            return matched;
+                        });
+                    });
+                };
+
                 // Converts a Dataverse OptionSet metadata payload (picklist / state / status /
                 // multiselect / boolean TrueOption+FalseOption) into [{ value, label, color }].
                 var fwNormalizeOptionSet = function (optionSet, isBoolean) {
@@ -5582,7 +5614,7 @@
                                 selected = f.current !== null && f.current !== undefined && String(f.current) === String(o.value);
                             }
                             var color = o.color ? String(o.color) : "#94a3b8";
-                            optsHtml += "<div class='fw-os-opt" + (selected ? " fw-os-selected" : "") + (q && hit ? " fw-os-match" : "") + "' data-val='" + fwEscape(o.value) + "' data-label='" + fwEscape(o.label) + "' title='" + fwEscape(T("Click to copy", "点击复制")) + "'>"
+                            optsHtml += "<div class='fw-os-opt" + (selected ? " fw-os-selected" : "") + (q && hit ? " fw-os-match" : "") + "' data-val='" + fwEscape(o.value) + "' data-label='" + fwEscape(o.label) + "' title='" + fwEscape(T("Click to copy value — label", "点击复制 value — label")) + "'>"
                                 + "<span class='fw-os-swatch' style='background:" + fwEscape(color) + "'></span>"
                                 + "<span class='fw-os-val'>" + fwEscape(o.value) + "</span>"
                                 + "<span class='fw-os-label'>" + fwEscape(o.label || "") + "</span>"
@@ -5591,9 +5623,13 @@
                         });
                         if (!q || fieldHit || optHit) {
                             shownFields++;
-                            html += "<div class='fw-os-card" + (q && !fieldHit ? " fw-os-dim" : "") + "'>"
-                                + "<h4><span>" + fwEscape(f.label || f.logical) + "</span> <code data-copy='" + fwEscape(f.logical) + "' title='" + fwEscape(T("Click to copy", "点击复制")) + "'>" + fwEscape(f.logical) + "</code>"
-                                + "<span class='fw-os-type'>" + fwEscape(f.typeLabel || f.type || "") + (f.globalSet ? " · global" : "") + "</span></h4>"
+                            var optionCount = (f.options || []).length;
+                            var copyAllHint = T("Click to copy all options (value — label)", "点击复制该选项集全部选项（value — label）");
+                            html += "<div class='fw-os-card" + (q && !fieldHit ? " fw-os-dim" : "") + "' data-logical='" + fwEscape(f.logical) + "'>"
+                                + "<h4><span class='fw-os-field-name' title='" + fwEscape(copyAllHint) + "'>" + fwEscape(f.label || f.logical) + "</span> <code data-copy='" + fwEscape(f.logical) + "' title='" + fwEscape(T("Click to copy", "点击复制")) + "'>" + fwEscape(f.logical) + "</code>"
+                                + "<span class='fw-os-type'>" + fwEscape(f.typeLabel || f.type || "") + (f.globalSet ? " · global" : "") + "</span>"
+                                + (optionCount ? "<button type='button' class='fw-os-copy-all' data-logical='" + fwEscape(f.logical) + "' title='" + fwEscape(copyAllHint) + "'>" + fwEscape(T("Copy all", "复制全部")) + " (" + optionCount + ")</button>" : "")
+                                + "</h4>"
                                 + optsHtml + "</div>";
                         }
                     });
@@ -5821,29 +5857,62 @@
                     optionsetState.allEntity = this.checked;
                     if (this.checked && !optionsetState.entityData && optionsetState.formData) {
                         var entityName = fwGetEntityName();
-                        var pending = optionsetState.formData;
-                        var encEntity = encodeURIComponent(metadataState.entityName);
+                        var encEntity = encodeURIComponent(entityName);
+                        var formLabels = {};
+                        (optionsetState.formData.fields || []).forEach(function (f) { formLabels[f.logical] = f.label; });
                         FormWorkbench.WebApi.fetchJson(
                             "EntityDefinitions(LogicalName='" + encEntity + "')/Attributes?$select=LogicalName,DisplayName,AttributeType,IsPrimaryId,IsLogical&$filter=IsValidForRead eq true",
                             { annotations: true }
                         ).then(function (data) {
                             var attrs = (data && data.value) || [];
-                            var formLabels = {};
-                            formFields.forEach(function (f) { formLabels[f.logical] = f.label; });
-                            return fwFetchAttributeOptionSets(metadataState.entityName).then(function (optionSetMap) {
+                            return fwFetchAttributeOptionSets(entityName).then(function (optionSetMap) {
                                 optionsetState.entityData = { fields: collectOptionsetFieldsFromMetadata(attrs, null, formLabels, optionSetMap) };
                                 renderOptionsetView();
                             });
-                        }).catch(function () { optionsetState.allEntity = false; });
+                        }).catch(function () { optionsetState.allEntity = false; renderOptionsetView(); });
+                        return;
                     }
                     renderOptionsetView();
                 });
-                $("#fw-optionset-list").on("click", ".fw-os-opt", function () {
+                var optionsetOptionLine = function (val, lbl) {
+                    val = String(val === null || val === undefined ? "" : val);
+                    lbl = String(lbl === null || lbl === undefined ? "" : lbl);
+                    return lbl ? (val + " — " + lbl) : val;
+                };
+                var copyOptionsetAllOptions = function (logical) {
+                    var data = optionsetState.allEntity ? optionsetState.entityData : optionsetState.formData;
+                    var field = null;
+                    ((data && data.fields) || []).some(function (f) {
+                        if (String(f.logical) === String(logical)) { field = f; return true; }
+                        return false;
+                    });
+                    if (!field) { return; }
+                    var lines = (field.options || []).map(function (o) { return optionsetOptionLine(o.value, o.label); }).filter(function (line) { return line !== ""; });
+                    if (!lines.length) {
+                        FormWorkbench.UI.ShowNotification(T("No options to copy.", "该选项集没有可复制的选项。"), "warning");
+                        return;
+                    }
+                    fwCopy(lines.join("\n"), T("All " + lines.length + " options of ", "全部 " + lines.length + " 个选项：") + field.logical);
+                };
+                $("#fw-optionset-list").on("click", ".fw-os-opt", function (ev) {
+                    ev.stopPropagation();
                     var val = this.getAttribute("data-val");
                     var lbl = this.getAttribute("data-label") || "";
-                    fwCopy(val, lbl ? (val + " — " + lbl) : val);
+                    var line = optionsetOptionLine(val, lbl);
+                    fwCopy(line, line);
                 });
-                $("#fw-optionset-list").on("click", ".fw-os-card h4 code", function () {
+                $("#fw-optionset-list").on("click", ".fw-os-copy-all", function (ev) {
+                    ev.stopPropagation();
+                    copyOptionsetAllOptions(this.getAttribute("data-logical") || "");
+                });
+                $("#fw-optionset-list").on("click", ".fw-os-field-name", function (ev) {
+                    ev.stopPropagation();
+                    var card = this.closest ? this.closest(".fw-os-card") : null;
+                    var logical = card ? (card.getAttribute("data-logical") || "") : "";
+                    if (logical) { copyOptionsetAllOptions(logical); }
+                });
+                $("#fw-optionset-list").on("click", ".fw-os-card h4 code", function (ev) {
+                    ev.stopPropagation();
                     fwCopy(this.getAttribute("data-copy") || this.textContent, this.textContent);
                 });
                 var optionsetFlatRows = function () {
@@ -5999,10 +6068,12 @@
                         if (!FormWorkbench._godModeOn) {
                             applyGodMode(true);
                             FormWorkbench._godModeOn = true;
+                            $("#fw-action-god-mode").addClass("fw-item-on");
                             FormWorkbench.UI.ShowNotification(T("God Mode ON: fields unlocked, hidden fields/tabs/sections revealed, required cleared. Click again to restore.", "上帝模式已开启：已解锁全部字段、显示隐藏字段/选项卡/分区并清除必填。再次点击可尽量还原。"), "success");
                         } else {
                             applyGodMode(false);
                             FormWorkbench._godModeOn = false;
+                            $("#fw-action-god-mode").removeClass("fw-item-on");
                             FormWorkbench.UI.ShowNotification(T("God Mode OFF: previous field states restored where possible.", "上帝模式已关闭：已尽量还原字段初始状态。"), "info");
                         }
                     } catch (e) {
@@ -6010,34 +6081,1055 @@
                     }
                 });
 
-                /* ---------------- D3. Toggle All Tabs ---------------- */
+                /* ---------------- D3. Expand All Tabs on One Page ---------------- */
 
-                $("#fw-action-toggle-tabs").click(function () {
+                var allTabsState = {
+                    active: false,
+                    busy: false,
+                    runId: 0,
+                    mode: null,
+                    doc: null,
+                    origTabBtn: null,
+                    injectedNodes: [],
+                    styleEl: null,
+                    pillEl: null
+                };
+
+                var getFormTabsList = function () {
+                    var tabs = [];
+                    if (Xrm && Xrm.Page && Xrm.Page.ui && Xrm.Page.ui.tabs && Xrm.Page.ui.tabs.getAll) {
+                        try { tabs = Xrm.Page.ui.tabs.getAll() || []; } catch (e) { tabs = []; }
+                    } else if (Xrm && Xrm.Page && Xrm.Page.ui && Xrm.Page.ui.tabs && Xrm.Page.ui.tabs.forEach) {
+                        try { Xrm.Page.ui.tabs.forEach(function (t) { tabs.push(t); }); } catch (e) { tabs = []; }
+                    }
+                    return tabs;
+                };
+
+                var allTabsWait = function (ms) {
+                    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+                };
+
+                var updateToggleTabsButton = function () {
+                    var el = document.getElementById("fw-action-toggle-tabs");
+                    if (!el) { return; }
+                    var txt = el.querySelector(".fw-txt");
+                    if (allTabsState.busy) {
+                        el.classList.add("fw-item-on");
+                        if (txt) { txt.textContent = T("Loading all tabs…", "正在展开全部 Tab…"); }
+                    } else if (allTabsState.active) {
+                        el.classList.add("fw-item-on");
+                        if (txt) { txt.textContent = T("All Tabs Expanded (Restore)", "已单页展开 Tab（点此还原）"); }
+                    } else if (FormWorkbench._tabsCollapsed) {
+                        el.classList.add("fw-item-on");
+                        if (txt) { txt.textContent = T("All Tabs Collapsed (Expand)", "原生 Tab 已折叠（点此展开）"); }
+                    } else {
+                        el.classList.remove("fw-item-on");
+                        if (txt) { txt.textContent = T("Expand All Tabs (1 Page)", "单页展开全部 Tab"); }
+                    }
+                };
+
+                var allTabsSafe = function (obj, fn, fallback) {
                     try {
-                        var tabs = [];
-                        if (Xrm && Xrm.Page && Xrm.Page.ui && Xrm.Page.ui.tabs && Xrm.Page.ui.tabs.getAll) {
-                            tabs = Xrm.Page.ui.tabs.getAll() || [];
-                        } else {
-                            try { Xrm.Page.ui.tabs.forEach(function (t) { tabs.push(t); }); } catch (e) { tabs = []; }
+                        if (obj && typeof obj[fn] === "function") {
+                            var value = obj[fn]();
+                            return value === null || value === undefined ? fallback : value;
                         }
-                        if (!tabs.length) {
+                    } catch (e) { /* ignore */ }
+                    return fallback;
+                };
+
+                var allTabsInOwnUi = function (node) {
+                    try {
+                        if (!node || !node.closest) { return false; }
+                        return !!(node.closest("#fw-root") || node.closest("#fw-alltabs-stack") || node.closest(".fw-alltabs-divider") || node.closest(".fw-alltabs-clone-wrap"));
+                    } catch (e) { return false; }
+                };
+
+                var allTabsIsVisible = function (el) {
+                    if (!el || !el.isConnected) { return false; }
+                    try {
+                        if (el.hasAttribute("hidden")) { return false; }
+                        var view = (el.ownerDocument && el.ownerDocument.defaultView) || window;
+                        var cs = view.getComputedStyle(el);
+                        if (cs && (cs.display === "none" || cs.visibility === "hidden")) { return false; }
+                        if (el.getClientRects && el.getClientRects().length === 0) { return false; }
+                    } catch (e) { /* ignore */ }
+                    return true;
+                };
+
+                var allTabsNorm = function (value) {
+                    return String(value === null || value === undefined ? "" : value)
+                        .replace(/[_\-]+/g, " ")
+                        .replace(/\s+/g, " ")
+                        .trim()
+                        .toLowerCase();
+                };
+
+                var allTabsKey = function (value) {
+                    return String(value === null || value === undefined ? "" : value).toLowerCase().replace(/[^a-z0-9]/g, "");
+                };
+
+                var allTabsTabLabel = function (btn) {
+                    if (!btn) { return ""; }
+                    return String(btn.getAttribute("title") || btn.getAttribute("aria-label") || btn.textContent || "").trim();
+                };
+
+                var allTabsCommonAncestor = function (els) {
+                    if (!els || !els.length) { return null; }
+                    var ancestor = els[0];
+                    while (ancestor && !els.every(function (el) { return ancestor === el || (ancestor.contains && ancestor.contains(el)); })) {
+                        ancestor = ancestor.parentElement;
+                    }
+                    return ancestor;
+                };
+
+                var getFormTargetDoc = function () {
+                    try {
+                        var cw = FormWorkbench.TargetFrame.GetContent();
+                        if (cw && cw.document && (cw.document.querySelector('[role="tablist"]') || cw.document.querySelector('ul[id^="tablist_"]'))) {
+                            return cw.document;
+                        }
+                    } catch (e) { /* ignore */ }
+                    return document;
+                };
+
+                var findFormTabButtons = function (doc) {
+                    var lists = [];
+                    Array.prototype.forEach.call(doc.querySelectorAll('[role="tablist"], ul[id^="tablist_"]'), function (list) {
+                        if (!allTabsInOwnUi(list) && lists.indexOf(list) === -1) { lists.push(list); }
+                    });
+                    var best = [];
+                    var bestScore = -1;
+                    lists.forEach(function (list) {
+                        var raw = Array.prototype.slice.call(list.querySelectorAll('[role="tab"], li[data-id^="tablist-"], [data-lp-id^="form-tab-"]'));
+                        var tabs = [];
+                        raw.forEach(function (btn) {
+                            if (tabs.indexOf(btn) > -1 || allTabsInOwnUi(btn)) { return; }
+                            if (btn.getAttribute("aria-disabled") === "true" || btn.disabled) { return; }
+                            if (btn.getAttribute("aria-haspopup") === "menu") { return; }
+                            var did = String(btn.getAttribute("data-id") || "").toLowerCase();
+                            if (/more_button|overflow|related/.test(did)) { return; }
+                            var lbl = allTabsTabLabel(btn).toLowerCase();
+                            if (!lbl || lbl === "related" || lbl === "相关" || lbl === "related records" || lbl === "相关记录") { return; }
+                            tabs.push(btn);
+                        });
+                        if (!tabs.length) { return; }
+                        var nestedInSection = !!(list.closest && list.closest("section[data-id]"));
+                        var score = tabs.length + (nestedInSection ? -1000 : 0);
+                        if (tabs.some(function (b) { return /form-tab-/i.test(b.getAttribute("data-lp-id") || ""); })) { score += 50; }
+                        if (tabs.some(function (b) { return /^tablist-/i.test(b.getAttribute("data-id") || ""); })) { score += 20; }
+                        if (score > bestScore) { bestScore = score; best = tabs; }
+                    });
+                    return best;
+                };
+
+                var findTabButtonFor = function (tabBtns, tabName, tabLabel) {
+                    var labelNorm = allTabsNorm(tabLabel);
+                    var nameNorm = allTabsNorm(tabName);
+                    var nameKey = allTabsKey(tabName);
+                    var i;
+                    if (labelNorm) {
+                        for (i = 0; i < tabBtns.length; i++) {
+                            if (allTabsNorm(allTabsTabLabel(tabBtns[i])) === labelNorm) { return tabBtns[i]; }
+                        }
+                    }
+                    if (nameNorm) {
+                        for (i = 0; i < tabBtns.length; i++) {
+                            var did = String(tabBtns[i].getAttribute("data-id") || "").toLowerCase();
+                            var stripped = did.replace(/^tablist-/, "").replace(/_tab$/, "");
+                            var didNorm = allTabsNorm(stripped);
+                            var didKey = allTabsKey(stripped);
+                            if (didNorm === nameNorm || (didKey && didKey === nameKey) || (nameKey && didKey && didKey.indexOf(nameKey) === 0)) { return tabBtns[i]; }
+                        }
+                    }
+                    if (nameKey) {
+                        for (i = 0; i < tabBtns.length; i++) {
+                            var idKey = allTabsKey((tabBtns[i].id || "") + " " + (tabBtns[i].getAttribute("data-id") || ""));
+                            if (idKey && idKey.indexOf(nameKey) > -1) { return tabBtns[i]; }
+                        }
+                    }
+                    return null;
+                };
+
+                var getTabSections = function (tab) {
+                    var sections = [];
+                    if (!tab) { return sections; }
+                    try {
+                        if (tab.sections && typeof tab.sections.getAll === "function") {
+                            sections = tab.sections.getAll() || [];
+                        } else if (tab.sections && typeof tab.sections.forEach === "function") {
+                            tab.sections.forEach(function (s) { sections.push(s); });
+                        }
+                    } catch (e) { sections = []; }
+                    return sections;
+                };
+
+                var getTabSectionNames = function (tab) {
+                    var names = [];
+                    getTabSections(tab).forEach(function (s) {
+                        var n = allTabsSafe(s, "getName", "");
+                        if (n) { names.push(String(n)); }
+                    });
+                    return names;
+                };
+
+                var getTabControlNames = function (tab) {
+                    var names = [];
+                    getTabSections(tab).forEach(function (s) {
+                        var ctrls = [];
+                        try {
+                            if (s && s.controls && typeof s.controls.getAll === "function") { ctrls = s.controls.getAll() || []; }
+                            else if (s && s.controls && typeof s.controls.forEach === "function") { s.controls.forEach(function (c) { ctrls.push(c); }); }
+                        } catch (e) { ctrls = []; }
+                        ctrls.forEach(function (c) {
+                            var n = allTabsSafe(c, "getName", "");
+                            if (n) { names.push(String(n)); }
+                        });
+                    });
+                    return names;
+                };
+
+                var getTabDescriptors = function (doc, tabBtns) {
+                    var descriptors = [];
+                    var usedButtons = [];
+                    var xrmTabs = getFormTabsList();
+                    xrmTabs.forEach(function (tab, idx) {
+                        var name = String(allTabsSafe(tab, "getName", "") || "");
+                        var label = String(allTabsSafe(tab, "getLabel", "") || "");
+                        var visible = true;
+                        try { if (tab && typeof tab.getVisible === "function" && tab.getVisible() === false) { visible = false; } } catch (e) { /* ignore */ }
+                        var btn = findTabButtonFor(tabBtns, name, label);
+                        if (btn) { usedButtons.push(btn); }
+                        if (!visible && !btn) { return; }
+                        descriptors.push({
+                            tab: tab,
+                            name: name,
+                            label: label || (btn ? allTabsTabLabel(btn) : ("Tab " + (idx + 1))),
+                            btn: btn || null,
+                            index: idx
+                        });
+                    });
+                    if (!descriptors.length) {
+                        tabBtns.forEach(function (btn, idx) {
+                            descriptors.push({
+                                tab: null,
+                                name: "",
+                                label: allTabsTabLabel(btn) || ("Tab " + (idx + 1)),
+                                btn: btn,
+                                index: idx
+                            });
+                        });
+                    } else {
+                        tabBtns.forEach(function (btn, idx) {
+                            if (usedButtons.indexOf(btn) > -1) { return; }
+                            var label = allTabsTabLabel(btn);
+                            var exists = descriptors.some(function (d) { return allTabsNorm(d.label) === allTabsNorm(label); });
+                            if (exists) { return; }
+                            descriptors.push({
+                                tab: null,
+                                name: "",
+                                label: label || ("Tab " + (idx + 1)),
+                                btn: btn,
+                                index: descriptors.length
+                            });
+                        });
+                    }
+                    return descriptors;
+                };
+
+                var findTabSectionsInDom = function (doc, desc) {
+                    var allSections = Array.prototype.slice.call(doc.querySelectorAll("section[data-id], [data-id][role='region']")).filter(function (s) {
+                        return !allTabsInOwnUi(s);
+                    });
+                    var names = desc && desc.tab ? getTabSectionNames(desc.tab) : [];
+                    if (!names.length) { return []; }
+                    var wanted = {};
+                    names.forEach(function (n) { wanted[allTabsKey(n)] = true; });
+                    return allSections.filter(function (s) {
+                        var did = s.getAttribute("data-id") || "";
+                        var candidates = [did, did.replace(/^section[-_]/i, ""), s.id || ""];
+                        return candidates.some(function (c) {
+                            var key = allTabsKey(c);
+                            return !!key && !!wanted[key];
+                        });
+                    });
+                };
+
+                var findVisibleSectionCandidates = function (doc) {
+                    return Array.prototype.slice.call(doc.querySelectorAll("section[data-id]")).filter(function (s) {
+                        return !allTabsInOwnUi(s) && allTabsIsVisible(s);
+                    });
+                };
+
+                var findVisibleFieldContainers = function (doc, desc) {
+                    var names = desc && desc.tab ? getTabControlNames(desc.tab) : [];
+                    var wanted = {};
+                    names.forEach(function (n) { wanted[allTabsKey(n)] = true; });
+                    return Array.prototype.slice.call(doc.querySelectorAll('[data-id$="-FieldSectionItemContainer"]')).filter(function (el) {
+                        if (allTabsInOwnUi(el) || !allTabsIsVisible(el)) { return false; }
+                        if (!names.length) { return true; }
+                        var did = String(el.getAttribute("data-id") || "").replace(/-FieldSectionItemContainer$/i, "");
+                        return !!wanted[allTabsKey(did)];
+                    });
+                };
+
+                var findTabContentRoot = function (doc, desc) {
+                    var btn = desc ? desc.btn : null;
+                    var ctrlId = btn ? btn.getAttribute("aria-controls") : "";
+                    if (ctrlId) {
+                        var byCtrl = doc.getElementById(ctrlId);
+                        if (byCtrl && !allTabsInOwnUi(byCtrl)) { return byCtrl; }
+                    }
+                    var panels = Array.prototype.slice.call(doc.querySelectorAll('[role="tabpanel"]')).filter(function (p) {
+                        return !allTabsInOwnUi(p) && allTabsIsVisible(p);
+                    });
+                    if (panels.length) {
+                        var sections = findTabSectionsInDom(doc, desc).filter(allTabsIsVisible);
+                        if (sections.length) {
+                            var hit = panels.filter(function (p) { return p.contains(sections[0]); });
+                            if (hit.length) { return hit[0]; }
+                        }
+                        if (panels.length === 1) { return panels[0]; }
+                    }
+                    var matched = findTabSectionsInDom(doc, desc).filter(allTabsIsVisible);
+                    if (matched.length) {
+                        var root = allTabsCommonAncestor(matched);
+                        if (root && root.tagName !== "BODY" && root.tagName !== "HTML") { return root; }
+                    }
+                    var containers = findVisibleFieldContainers(doc, desc);
+                    if (containers.length) {
+                        var fieldRoot = allTabsCommonAncestor(containers);
+                        if (fieldRoot && fieldRoot.tagName !== "BODY" && fieldRoot.tagName !== "HTML") { return fieldRoot; }
+                    }
+                    return null;
+                };
+
+                var isDescActive = function (desc) {
+                    if (!desc || !desc.btn || !desc.btn.isConnected) { return false; }
+                    var sel = desc.btn.getAttribute("aria-selected");
+                    if (sel === "true") { return true; }
+                    if (sel === "false") { return false; }
+                    if (desc.btn.getAttribute("aria-current") === "true") { return true; }
+                    return /\b(active|selected|is-selected)\b/i.test(String(desc.btn.className || ""));
+                };
+
+                var waitForActive = function (desc, timeoutMs) {
+                    var start = Date.now();
+                    return new Promise(function (resolve) {
+                        var check = function () {
+                            if (isDescActive(desc)) { resolve(true); return; }
+                            if (Date.now() - start >= timeoutMs) { resolve(false); return; }
+                            setTimeout(check, 40);
+                        };
+                        check();
+                    });
+                };
+
+                var clickTabButton = function (btn) {
+                    if (!btn || !btn.isConnected) { return; }
+                    try { btn.click(); } catch (e) { /* ignore */ }
+                    if (isDescActive({ btn: btn })) { return; }
+                    try {
+                        var inner = btn.querySelector ? btn.querySelector("button, a") : null;
+                        if (inner && inner !== btn) { inner.click(); }
+                    } catch (e) { /* ignore */ }
+                };
+
+                var switchToTab = function (desc) {
+                    var hasSelectState = !!(desc.btn && desc.btn.hasAttribute && desc.btn.hasAttribute("aria-selected"));
+                    if (desc.btn && desc.btn.isConnected) {
+                        clickTabButton(desc.btn);
+                    } else if (desc.tab && typeof desc.tab.setFocus === "function") {
+                        try { desc.tab.setFocus(); } catch (e) { /* ignore */ }
+                    }
+                    if (!hasSelectState) { return Promise.resolve(true); }
+                    return waitForActive(desc, 320).then(function (ok) {
+                        if (ok) { return true; }
+                        if (desc.btn && desc.btn.isConnected) {
+                            try {
+                                ["mousedown", "mouseup", "click"].forEach(function (type) {
+                                    desc.btn.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: desc.btn.ownerDocument.defaultView }));
+                                });
+                            } catch (e) { /* ignore */ }
+                        }
+                        if (desc.tab && typeof desc.tab.setFocus === "function") {
+                            try { desc.tab.setFocus(); } catch (e) { /* ignore */ }
+                        }
+                        return waitForActive(desc, 700);
+                    });
+                };
+
+                var contentSignatureOf = function (els) {
+                    return (els || []).map(function (s) {
+                        var text = (s.textContent || "").replace(/\s+/g, " ").trim().slice(0, 160);
+                        var did = s.getAttribute ? (s.getAttribute("data-id") || "") : "";
+                        return did + ":" + text.length + ":" + String(s.innerHTML || "").length + ":" + text;
+                    }).join("|");
+                };
+
+                var activeContentSignature = function (doc) {
+                    var sections = findVisibleSectionCandidates(doc);
+                    if (sections.length) { return contentSignatureOf(sections); }
+                    var panels = Array.prototype.slice.call(doc.querySelectorAll("[role=\"tabpanel\"]")).filter(function (p) {
+                        return !allTabsInOwnUi(p) && allTabsIsVisible(p);
+                    });
+                    return contentSignatureOf(panels);
+                };
+
+                var waitForTabRendered = function (doc, desc, previousSignature, timeoutMs) {
+                    var hasNames = !!(desc && desc.tab && getTabSectionNames(desc.tab).length);
+                    var start = Date.now();
+                    return new Promise(function (resolve) {
+                        var check = function () {
+                            var matched = findTabSectionsInDom(doc, desc).filter(allTabsIsVisible);
+                            if (matched.length) { resolve(matched); return; }
+                            var rootCandidate = findTabContentRoot(doc, desc);
+                            if (rootCandidate && rootCandidate !== doc.body && rootCandidate !== doc.documentElement) {
+                                var rootText = String(rootCandidate.textContent || "").trim();
+                                var rootSig = contentSignatureOf([rootCandidate]);
+                                if (rootText && (!previousSignature || rootSig !== previousSignature)) {
+                                    resolve([rootCandidate]);
+                                    return;
+                                }
+                                if (!hasNames) {
+                                    var visibleNow = findVisibleSectionCandidates(doc);
+                                    if (visibleNow.length) {
+                                        var visSig = contentSignatureOf(visibleNow);
+                                        if (!previousSignature || visSig !== previousSignature) {
+                                            resolve(visibleNow);
+                                            return;
+                                        }
+                                    }
+                                }
+                            }
+                            if (Date.now() - start >= timeoutMs) {
+                                var fallback = hasNames ? findTabSectionsInDom(doc, desc) : [];
+                                if (fallback.length) { resolve(fallback); return; }
+                                var vis = findVisibleSectionCandidates(doc);
+                                if (vis.length) {
+                                    var vsig = contentSignatureOf(vis);
+                                    if (!previousSignature || vsig !== previousSignature) { resolve(vis); return; }
+                                }
+                                var rootFallback = findTabContentRoot(doc, desc);
+                                if (rootFallback) {
+                                    var rsig = contentSignatureOf([rootFallback]);
+                                    if (!previousSignature || rsig !== previousSignature) { resolve([rootFallback]); return; }
+                                }
+                                resolve(null);
+                                return;
+                            }
+                            setTimeout(check, 60);
+                        };
+                        check();
+                    });
+                };
+
+                var allTabsIsVisiblyRendered = function (el) {
+                    if (!allTabsIsVisible(el)) { return false; }
+                    try {
+                        var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+                        if (!rect || rect.width < 2 || rect.height < 2) { return false; }
+                        var view = (el.ownerDocument && el.ownerDocument.defaultView) || window;
+                        var cs = view.getComputedStyle(el);
+                        if (cs && (parseFloat(cs.opacity) === 0 || cs.visibility === "hidden" || cs.display === "none")) { return false; }
+                    } catch (e) { /* ignore */ }
+                    return true;
+                };
+
+                var getIframeState = function (iframe) {
+                    var state = { sameOrigin: false, ready: true, doc: null };
+                    try {
+                        var doc = null;
+                        try { doc = iframe.contentDocument; } catch (e) { doc = null; }
+                        if (!doc) { state.sameOrigin = false; state.ready = true; return state; }
+                        state.sameOrigin = true;
+                        state.doc = doc;
+                        var srcAttr = "";
+                        try { srcAttr = iframe.getAttribute("src") || ""; } catch (e) { srcAttr = ""; }
+                        var srcdocAttr = "";
+                        try { srcdocAttr = iframe.getAttribute("srcdoc") || ""; } catch (e) { srcdocAttr = ""; }
+                        var href = "";
+                        try { href = (doc.location && doc.location.href) || ""; } catch (e) { href = ""; }
+                        var readyState = doc.readyState || "complete";
+                        var body = doc.body;
+                        var hasContent = !!(body && (String(body.innerHTML || "").trim().length > 0 || String(body.textContent || "").trim().length > 0));
+                        var isAboutBlank = /^about:blank/i.test(srcAttr) || /^about:blank/i.test(href);
+                        var isAboutSrcdoc = !srcAttr && !!srcdocAttr;
+                        if (!srcAttr && !srcdocAttr && !hasContent) { state.ready = true; return state; }
+                        if (isAboutBlank && !hasContent) { state.ready = false; return state; }
+                        if (isAboutSrcdoc) { state.ready = readyState === "complete" && hasContent; return state; }
+                        state.ready = readyState === "complete" && (hasContent || iframe.__fwAllTabsLoaded === true);
+                        return state;
+                    } catch (e) {
+                        state.sameOrigin = false;
+                        state.ready = true;
+                        return state;
+                    }
+                };
+
+                var serializeIframeDocument = function (iframe) {
+                    try {
+                        var cdoc = null;
+                        try { cdoc = iframe.contentDocument; } catch (e) { cdoc = null; }
+                        if (!cdoc || !cdoc.documentElement) { return null; }
+                        var rootClone = cdoc.documentElement.cloneNode(true);
+                        if (!rootClone) { return null; }
+                        Array.prototype.forEach.call(rootClone.querySelectorAll("script"), function (s) {
+                            if (s.parentNode) { s.parentNode.removeChild(s); }
+                        });
+                        Array.prototype.forEach.call(rootClone.querySelectorAll("*"), function (el) {
+                            Array.prototype.slice.call(el.attributes || []).forEach(function (attr) {
+                                var n = attr.name.toLowerCase();
+                                if (n.indexOf("on") === 0 || n === "integrity") { el.removeAttribute(attr.name); }
+                            });
+                        });
+                        Array.prototype.forEach.call(rootClone.querySelectorAll("meta[http-equiv]"), function (m) {
+                            if (String(m.getAttribute("http-equiv") || "").toLowerCase() === "refresh" && m.parentNode) {
+                                m.parentNode.removeChild(m);
+                            }
+                        });
+                        var baseHref = "";
+                        try {
+                            var src = iframe.src || "";
+                            if (src && !/^about:/i.test(src)) { baseHref = src; }
+                            else { baseHref = cdoc.baseURI || (cdoc.location && cdoc.location.href) || ""; }
+                        } catch (e) { baseHref = ""; }
+                        var head = rootClone.querySelector("head");
+                        if (!head) {
+                            head = cdoc.createElement("head");
+                            if (rootClone.firstChild) { rootClone.insertBefore(head, rootClone.firstChild); } else { rootClone.appendChild(head); }
+                        }
+                        if (baseHref && !/^about:/i.test(baseHref)) {
+                            var baseEl = head.querySelector("base");
+                            if (!baseEl) {
+                                baseEl = cdoc.createElement("base");
+                                if (head.firstChild) { head.insertBefore(baseEl, head.firstChild); } else { head.appendChild(baseEl); }
+                            }
+                            baseEl.setAttribute("href", baseHref);
+                        }
+                        return "<!DOCTYPE html>" + rootClone.outerHTML;
+                    } catch (e) {
+                        return null;
+                    }
+                };
+
+                var hookTabIframes = function (sections, onLoad) {
+                    sections.forEach(function (sec) {
+                        if (!sec || !sec.querySelectorAll) { return; }
+                        Array.prototype.forEach.call(sec.querySelectorAll("iframe"), function (fr) {
+                            if (fr.__fwAllTabsHooked) { return; }
+                            try {
+                                fr.__fwAllTabsHooked = true;
+                                fr.addEventListener("load", function () {
+                                    fr.__fwAllTabsLoaded = true;
+                                    onLoad();
+                                });
+                                var st = getIframeState(fr);
+                                if (st.ready && st.doc && fr.getAttribute("src")) { fr.__fwAllTabsLoaded = true; }
+                            } catch (e) { /* ignore */ }
+                        });
+                    });
+                };
+
+                var waitForTabContentReady = function (doc, desc, found, timeoutMs) {
+                    var maxWait = timeoutMs || 5000;
+                    var quietMs = 450;
+                    var minWait = 220;
+                    var start = Date.now();
+                    var lastChange = Date.now();
+                    var observers = [];
+                    var observedRoots = [];
+                    var markChange = function () { lastChange = Date.now(); };
+                    var getCurrentSections = function () {
+                        var matched = (desc && desc.tab) ? findTabSectionsInDom(doc, desc).filter(allTabsIsVisible) : [];
+                        if (matched.length) { return matched; }
+                        var visible = findVisibleSectionCandidates(doc);
+                        if (visible.length) { return visible; }
+                        return found || [];
+                    };
+                    var observeRoot = function (root) {
+                        if (!root || observedRoots.indexOf(root) > -1) { return; }
+                        observedRoots.push(root);
+                        try {
+                            var view = (root.ownerDocument && root.ownerDocument.defaultView) || window;
+                            var MO = view.MutationObserver || window.MutationObserver;
+                            if (!MO) { return; }
+                            var mo = new MO(markChange);
+                            mo.observe(root, {
+                                childList: true,
+                                subtree: true,
+                                characterData: true,
+                                attributes: true,
+                                attributeFilter: ["hidden", "aria-hidden", "aria-busy", "style", "class", "src", "srcdoc"]
+                            });
+                            observers.push(mo);
+                        } catch (e) { /* ignore */ }
+                    };
+                    var observeIframeDocs = function (sections) {
+                        sections.forEach(function (sec) {
+                            if (!sec || !sec.querySelectorAll) { return; }
+                            Array.prototype.forEach.call(sec.querySelectorAll("iframe"), function (fr) {
+                                var st = getIframeState(fr);
+                                if (!st.doc) { return; }
+                                observeRoot(st.doc.body || st.doc.documentElement);
+                            });
+                        });
+                    };
+                    var initialSections = getCurrentSections();
+                    initialSections.forEach(observeRoot);
+                    hookTabIframes(initialSections, markChange);
+                    return new Promise(function (resolve) {
+                        var finished = false;
+                        var finish = function () {
+                            if (finished) { return; }
+                            finished = true;
+                            observers.forEach(function (mo) { try { mo.disconnect(); } catch (e) { /* ignore */ } });
+                            var finalSections = getCurrentSections();
+                            if (!finalSections.length && found && found.length) { finalSections = found; }
+                            resolve(finalSections);
+                        };
+                        var check = function () {
+                            if (finished) { return; }
+                            var now = Date.now();
+                            var elapsed = now - start;
+                            var current = getCurrentSections();
+                            current.forEach(observeRoot);
+                            hookTabIframes(current, markChange);
+                            observeIframeDocs(current);
+                            var iframesReady = true;
+                            var busy = false;
+                            current.forEach(function (sec) {
+                                if (!sec || !sec.querySelectorAll) { return; }
+                                Array.prototype.forEach.call(sec.querySelectorAll("iframe"), function (fr) {
+                                    if (!allTabsIsVisible(fr) && fr.getClientRects && fr.getClientRects().length === 0) { return; }
+                                    var st = getIframeState(fr);
+                                    if (!st.ready) { iframesReady = false; }
+                                });
+                                Array.prototype.forEach.call(sec.querySelectorAll('[aria-busy="true"], [role="progressbar"], [class*="spinner" i], [class*="loading" i], [class*="shimmer" i], [class*="skeleton" i]'), function (ind) {
+                                    if (ind.__fwAllTabsOwnIndicator) { return; }
+                                    if (!allTabsIsVisiblyRendered(ind)) { return; }
+                                    var cls = String((ind.className && ind.className.baseVal !== undefined) ? ind.className.baseVal : (ind.className || ""));
+                                    if (ind.getAttribute("aria-busy") === "true" || ind.getAttribute("role") === "progressbar" || /spinner|loading|shimmer|skeleton/i.test(cls)) {
+                                        busy = true;
+                                    }
+                                });
+                            });
+                            var quiet = (now - lastChange) >= quietMs;
+                            if ((elapsed >= minWait && quiet && iframesReady && !busy) || elapsed >= maxWait) {
+                                finish();
+                                return;
+                            }
+                            setTimeout(check, 120);
+                        };
+                        check();
+                    });
+                };
+
+                var cloneNodeWithFormState = function (node) {
+                    var liveControls = node.querySelectorAll ? node.querySelectorAll("input,textarea,select") : [];
+                    var states = [];
+                    Array.prototype.forEach.call(liveControls, function (el) {
+                        states.push({
+                            value: el.value,
+                            checked: !!el.checked,
+                            selectedIndex: el.tagName === "SELECT" ? el.selectedIndex : -1
+                        });
+                    });
+                    var liveIframes = node.querySelectorAll ? node.querySelectorAll("iframe") : [];
+                    var iframeSnapshots = [];
+                    Array.prototype.forEach.call(liveIframes, function (fr) {
+                        iframeSnapshots.push(serializeIframeDocument(fr));
+                    });
+                    var liveCanvases = node.querySelectorAll ? node.querySelectorAll("canvas") : [];
+                    var canvasImages = [];
+                    Array.prototype.forEach.call(liveCanvases, function (cv) {
+                        var dataUrl = null;
+                        try { dataUrl = cv.toDataURL("image/png"); } catch (e) { dataUrl = null; }
+                        canvasImages.push(dataUrl);
+                    });
+                    var clone = node.cloneNode(true);
+                    if (clone.removeAttribute) { clone.removeAttribute("id"); }
+                    if (clone.querySelectorAll) {
+                        Array.prototype.forEach.call(clone.querySelectorAll("[id]"), function (n) { n.removeAttribute("id"); });
+                        Array.prototype.forEach.call(clone.querySelectorAll("input,textarea,select"), function (el) { el.removeAttribute("name"); el.removeAttribute("autofocus"); });
+                    }
+                    var cloneControls = clone.querySelectorAll ? clone.querySelectorAll("input,textarea,select") : [];
+                    Array.prototype.forEach.call(cloneControls, function (el, idx) {
+                        var st = states[idx];
+                        if (!st) { return; }
+                        if (el.tagName === "SELECT") {
+                            if (st.selectedIndex >= 0 && el.options && el.options.length > st.selectedIndex) { el.selectedIndex = st.selectedIndex; }
+                            Array.prototype.forEach.call(el.options || [], function (opt, oi) {
+                                if (oi === st.selectedIndex) { opt.setAttribute("selected", "selected"); } else { opt.removeAttribute("selected"); }
+                            });
+                        } else if (el.tagName === "TEXTAREA") {
+                            el.textContent = st.value === null || st.value === undefined ? "" : String(st.value);
+                        } else if (el.type === "checkbox" || el.type === "radio") {
+                            if (st.checked) { el.setAttribute("checked", "checked"); } else { el.removeAttribute("checked"); }
+                            el.checked = st.checked;
+                        } else {
+                            el.setAttribute("value", st.value === null || st.value === undefined ? "" : String(st.value));
+                        }
+                        el.setAttribute("tabindex", "-1");
+                    });
+                    var cloneIframes = clone.querySelectorAll ? clone.querySelectorAll("iframe") : [];
+                    Array.prototype.forEach.call(cloneIframes, function (fr, idx) {
+                        var html = iframeSnapshots[idx];
+                        if (html) {
+                            fr.removeAttribute("src");
+                            fr.removeAttribute("loading");
+                            fr.setAttribute("srcdoc", html);
+                        } else {
+                            var srcVal = fr.getAttribute("src");
+                            if (srcVal) { fr.setAttribute("src", srcVal); }
+                        }
+                        fr.setAttribute("tabindex", "-1");
+                    });
+                    var cloneCanvases = clone.querySelectorAll ? clone.querySelectorAll("canvas") : [];
+                    Array.prototype.forEach.call(cloneCanvases, function (cv, idx) {
+                        var dataUrl = canvasImages[idx];
+                        if (!dataUrl) { return; }
+                        try {
+                            var img = cv.ownerDocument.createElement("img");
+                            Array.prototype.forEach.call(cv.attributes || [], function (attr) {
+                                if (attr.name === "id") { return; }
+                                try { img.setAttribute(attr.name, attr.value); } catch (e) { /* ignore */ }
+                            });
+                            img.setAttribute("src", dataUrl);
+                            img.setAttribute("alt", "");
+                            img.style.pointerEvents = "none";
+                            if (cv.parentNode) { cv.parentNode.replaceChild(img, cv); }
+                        } catch (e) { /* ignore */ }
+                    });
+                    if (clone.removeAttribute) {
+                        clone.removeAttribute("hidden");
+                        clone.removeAttribute("aria-hidden");
+                    }
+                    if (clone.classList) { clone.classList.add("fw-alltabs-clone"); }
+                    return clone;
+                };
+
+                var captureTabSnapshot = function (doc, desc, previousSignature) {
+                    return waitForTabRendered(doc, desc, previousSignature, 1500).then(function (found) {
+                        if (!found || !found.length) { return null; }
+                        return waitForTabContentReady(doc, desc, found, 8000).then(function (sections) {
+                            if (!sections || !sections.length) { sections = found; }
+                            var label = desc.label || ("Tab " + ((desc.index || 0) + 1));
+                            var clones = sections.map(function (s) { return cloneNodeWithFormState(s); });
+                            return {
+                                label: label,
+                                nodes: clones,
+                                btn: desc.btn || null,
+                                tab: desc.tab || null,
+                                index: desc.index || 0
+                            };
+                        });
+                    });
+                };
+
+                var showAllTabsPill = function (count) {
+                    if (allTabsState.pillEl && allTabsState.pillEl.parentNode) {
+                        allTabsState.pillEl.parentNode.removeChild(allTabsState.pillEl);
+                    }
+                    var root = document.getElementById("fw-root") || document.body;
+                    var pill = document.createElement("div");
+                    pill.id = "fw-alltabs-pill";
+                    var dot = document.createElement("span");
+                    dot.className = "fw-pill-dot";
+                    pill.appendChild(dot);
+                    var label = document.createElement("span");
+                    label.textContent = T("All " + count + " tabs shown on one page", "已单页展开全部 " + count + " 个 Tab");
+                    pill.appendChild(label);
+                    var btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.textContent = T("Restore Tabs", "还原分页");
+                    btn.addEventListener("click", function () { restoreAllTabsInPage(false); });
+                    pill.appendChild(btn);
+                    root.appendChild(pill);
+                    allTabsState.pillEl = pill;
+                };
+
+                var restoreAllTabsInPage = function (silent) {
+                    allTabsState.runId += 1;
+                    allTabsState.busy = false;
+                    if (allTabsState.styleEl && allTabsState.styleEl.parentNode) {
+                        allTabsState.styleEl.parentNode.removeChild(allTabsState.styleEl);
+                    }
+                    allTabsState.styleEl = null;
+                    allTabsState.injectedNodes.forEach(function (n) {
+                        try { if (n && n.parentNode) { n.parentNode.removeChild(n); } } catch (e) { /* ignore */ }
+                    });
+                    allTabsState.injectedNodes = [];
+                    if (allTabsState.pillEl && allTabsState.pillEl.parentNode) {
+                        allTabsState.pillEl.parentNode.removeChild(allTabsState.pillEl);
+                    }
+                    allTabsState.pillEl = null;
+                    var origBtn = allTabsState.origTabBtn;
+                    var wasActive = allTabsState.active;
+                    allTabsState.active = false;
+                    allTabsState.mode = null;
+                    allTabsState.origTabBtn = null;
+                    allTabsState.doc = null;
+                    updateToggleTabsButton();
+                    if (origBtn && origBtn.isConnected && origBtn.getAttribute && origBtn.getAttribute("aria-selected") !== "true") {
+                        try { origBtn.click(); } catch (e) { /* ignore */ }
+                    }
+                    if (!silent && wasActive) {
+                        FormWorkbench.UI.ShowNotification(T("Restored default tabbed layout.", "已还原表单默认分页视图。"), "info");
+                    }
+                };
+
+                var injectAllTabsStyle = function (doc) {
+                    var existing = doc.getElementById("fw-alltabs-style");
+                    if (existing && existing.parentNode) { existing.parentNode.removeChild(existing); }
+                    var st = doc.createElement("style");
+                    st.id = "fw-alltabs-style";
+                    st.textContent =
+                        ".fw-alltabs-clone{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;max-height:none!important;overflow:visible!important;position:relative!important;width:100%!important;box-sizing:border-box!important;}" +
+                        ".fw-alltabs-divider{display:flex!important;align-items:center;justify-content:space-between;gap:10px;width:100%!important;box-sizing:border-box!important;grid-column:1/-1!important;flex:0 0 100%!important;margin:14px 0 8px!important;padding:7px 12px!important;border-radius:8px!important;border-left:4px solid #4f46e5!important;background:rgba(79,70,229,0.09)!important;color:#312e81!important;font:600 13px/1.3 'Segoe UI',system-ui,sans-serif!important;text-align:left!important;}" +
+                        ".fw-alltabs-divider > span{min-width:0;overflow-wrap:anywhere;}" +
+                        ".fw-alltabs-divider button{border:1px solid #4f46e5;background:#fff;color:#4f46e5;border-radius:6px;padding:3px 10px;font:600 11.5px/1.3 'Segoe UI',system-ui,sans-serif;cursor:pointer;white-space:nowrap;}" +
+                        ".fw-alltabs-divider button:hover{background:#eef2ff;}" +
+                        "#fw-alltabs-stack{display:block!important;width:100%!important;box-sizing:border-box!important;margin-top:12px!important;grid-column:1/-1!important;flex:0 0 100%!important;}" +
+                        ".fw-alltabs-item{display:block!important;width:100%!important;box-sizing:border-box!important;}" +
+                        ".fw-alltabs-clone-wrap{display:block!important;width:100%!important;box-sizing:border-box!important;margin:0 0 18px!important;padding:10px 12px 14px!important;border:1px dashed rgba(79,70,229,0.35)!important;border-radius:8px!important;background:transparent!important;overflow:visible!important;}" +
+                        ".fw-alltabs-clone-wrap input,.fw-alltabs-clone-wrap textarea,.fw-alltabs-clone-wrap select,.fw-alltabs-clone-wrap button,.fw-alltabs-clone-wrap a,.fw-alltabs-clone-wrap [role='button'],.fw-alltabs-clone-wrap iframe{pointer-events:none!important;}" +
+                        ".fw-alltabs-clone-wrap iframe{display:block!important;max-width:100%!important;}" +
+                        ".fw-alltabs-clone-wrap section{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;visibility:visible!important;opacity:1!important;box-sizing:border-box!important;}";
+                    (doc.head || doc.documentElement).appendChild(st);
+                    allTabsState.styleEl = st;
+                };
+
+                var buildAllTabsStack = function (doc, snapshots) {
+                    var stack = doc.createElement("div");
+                    stack.id = "fw-alltabs-stack";
+                    snapshots.forEach(function (snap) {
+                        var item = doc.createElement("div");
+                        item.className = "fw-alltabs-item";
+                        var divider = doc.createElement("div");
+                        divider.className = "fw-alltabs-divider";
+                        var titleSpan = doc.createElement("span");
+                        titleSpan.textContent = snap.label;
+                        divider.appendChild(titleSpan);
+                        if (snap.btn || snap.tab) {
+                            var swBtn = doc.createElement("button");
+                            swBtn.type = "button";
+                            swBtn.textContent = T("Switch to Edit", "切换到此 Tab 编辑");
+                            swBtn.addEventListener("click", function () {
+                                var targetBtn = snap.btn;
+                                var targetTab = snap.tab;
+                                restoreAllTabsInPage(true);
+                                try {
+                                    if (targetBtn && targetBtn.isConnected) {
+                                        if (targetBtn.getAttribute("aria-selected") !== "true") { clickTabButton(targetBtn); }
+                                    } else if (targetTab && typeof targetTab.setFocus === "function") {
+                                        targetTab.setFocus();
+                                    }
+                                } catch (e) { /* ignore */ }
+                            });
+                            divider.appendChild(swBtn);
+                        }
+                        var wrap = doc.createElement("div");
+                        wrap.className = "fw-alltabs-clone-wrap";
+                        wrap.setAttribute("data-tab-label", snap.label);
+                        snap.nodes.forEach(function (n) { wrap.appendChild(n); });
+                        item.appendChild(divider);
+                        item.appendChild(wrap);
+                        stack.appendChild(item);
+                    });
+                    return stack;
+                };
+
+                var findLiveAnchor = function (doc, desc) {
+                    var sections = findTabSectionsInDom(doc, desc).filter(allTabsIsVisible);
+                    if (sections.length) {
+                        var anchor = allTabsCommonAncestor(sections);
+                        if (anchor && anchor.tagName !== "BODY" && anchor.tagName !== "HTML") {
+                            return { anchor: anchor, sections: sections, kind: "sections" };
+                        }
+                    }
+                    var visibleSections = findVisibleSectionCandidates(doc);
+                    if (visibleSections.length) {
+                        var visAnchor = allTabsCommonAncestor(visibleSections);
+                        if (visAnchor && visAnchor.tagName !== "BODY" && visAnchor.tagName !== "HTML") {
+                            return { anchor: visAnchor, sections: visibleSections, kind: "sections" };
+                        }
+                    }
+                    var root = findTabContentRoot(doc, desc);
+                    if (root && root.parentNode) {
+                        return { anchor: root, sections: [root], kind: "panel" };
+                    }
+                    return null;
+                };
+
+                var placeAllTabsStack = function (doc, live, stack, origLabel) {
+                    var anchor = live.anchor;
+                    if (!anchor || !anchor.parentNode) { return false; }
+                    var activeDiv = doc.createElement("div");
+                    activeDiv.className = "fw-alltabs-divider fw-alltabs-divider-live";
+                    var activeTitle = doc.createElement("span");
+                    activeTitle.textContent = origLabel + " (" + T("Active / Editable", "当前激活 · 可编辑") + ")";
+                    activeDiv.appendChild(activeTitle);
+                    if (live.kind === "sections" && live.sections.length === 1 && anchor.tagName === "SECTION") {
+                        var host = anchor.parentNode;
+                        host.insertBefore(activeDiv, anchor);
+                        host.insertBefore(stack, anchor.nextSibling);
+                    } else {
+                        if (anchor.firstChild) {
+                            anchor.insertBefore(activeDiv, anchor.firstChild);
+                        } else {
+                            anchor.appendChild(activeDiv);
+                        }
+                        anchor.appendChild(stack);
+                    }
+                    allTabsState.injectedNodes.push(activeDiv);
+                    allTabsState.injectedNodes.push(stack);
+                    return true;
+                };
+
+                var expandAllTabsInPage = function () {
+                    if (allTabsState.busy) { return; }
+                    if (allTabsState.active) {
+                        restoreAllTabsInPage(false);
+                        return;
+                    }
+                    var xrmTabs = getFormTabsList();
+                    var doc = getFormTargetDoc();
+                    var tabBtns = findFormTabButtons(doc);
+
+                    // Classic / accordion form without a UCI horizontal tablist
+                    if (tabBtns.length < 2) {
+                        if (!xrmTabs.length) {
                             FormWorkbench.UI.ShowNotification(T("No tabs found on this form.", "当前表单没有选项卡。"), "warning");
                             return;
                         }
-                        var canCollapse = tabs.some(function (t) { return t && typeof t.setDisplayState === "function"; });
-                        if (!canCollapse) {
+                        var canToggle = xrmTabs.some(function (t) { return t && typeof t.setDisplayState === "function"; });
+                        if (!canToggle) {
                             FormWorkbench.UI.ShowNotification(T("This form does not expose tab display state (setDisplayState).", "当前表单不支持控制选项卡展开状态（setDisplayState）。"), "warning");
                             return;
                         }
                         if (FormWorkbench._tabsCollapsed) {
-                            tabs.forEach(function (t) { try { if (t && t.setDisplayState) { t.setDisplayState("expanded"); } } catch (e) { /* ignore */ } });
+                            xrmTabs.forEach(function (t) { try { if (t && t.setDisplayState) { t.setDisplayState("expanded"); } } catch (e) { /* ignore */ } });
                             FormWorkbench._tabsCollapsed = false;
-                            FormWorkbench.UI.ShowNotification(T("All tabs expanded.", "已展开全部选项卡。"), "success");
+                            updateToggleTabsButton();
+                            FormWorkbench.UI.ShowNotification(T("Expanded all " + xrmTabs.length + " form tabs.", "已展开全部 " + xrmTabs.length + " 个表单选项卡。"), "success");
                         } else {
-                            tabs.forEach(function (t) { try { if (t && t.setDisplayState) { t.setDisplayState("collapsed"); } } catch (e) { /* ignore */ } });
+                            xrmTabs.forEach(function (t) { try { if (t && t.setDisplayState) { t.setDisplayState("collapsed"); } } catch (e) { /* ignore */ } });
                             FormWorkbench._tabsCollapsed = true;
-                            FormWorkbench.UI.ShowNotification(T("All tabs collapsed.", "已折叠全部选项卡。"), "success");
+                            updateToggleTabsButton();
+                            FormWorkbench.UI.ShowNotification(T("Collapsed all " + xrmTabs.length + " form tabs.", "已折叠全部 " + xrmTabs.length + " 个表单选项卡。"), "info");
                         }
+                        return;
+                    }
+
+                    var descriptors = getTabDescriptors(doc, tabBtns);
+                    if (descriptors.length < 2) {
+                        FormWorkbench.UI.ShowNotification(T("Only one tab was found on this form.", "当前表单只有一个选项卡。"), "warning");
+                        return;
+                    }
+
+                    var origIdx = -1;
+                    for (var i = 0; i < descriptors.length; i++) {
+                        if (isDescActive(descriptors[i])) { origIdx = i; break; }
+                    }
+                    if (origIdx === -1) {
+                        for (var j = 0; j < descriptors.length; j++) {
+                            if (findTabSectionsInDom(doc, descriptors[j]).filter(allTabsIsVisible).length) { origIdx = j; break; }
+                        }
+                    }
+                    if (origIdx === -1) { origIdx = 0; }
+                    var origDesc = descriptors[origIdx];
+
+                    allTabsState.busy = true;
+                    allTabsState.runId += 1;
+                    var runId = allTabsState.runId;
+                    updateToggleTabsButton();
+                    FormWorkbench.UI.ShowNotification(T("Loading all " + descriptors.length + " tabs onto one page…", "正在加载全部 " + descriptors.length + " 个 Tab 到当前页…"), "info", 8000);
+
+                    var snapshots = [];
+                    var failures = 0;
+                    var seq = Promise.resolve();
+
+                    descriptors.forEach(function (desc, idx) {
+                        if (idx === origIdx) { return; }
+                        seq = seq.then(function () {
+                            if (allTabsState.runId !== runId || !doc.documentElement || !doc.documentElement.isConnected) {
+                                throw new Error("aborted");
+                            }
+                            var prevSig = activeContentSignature(doc);
+                            FormWorkbench.UI.ShowNotification(
+                                T("Loading tab " + (idx + 1) + " / " + descriptors.length + ": ", "正在加载 Tab " + (idx + 1) + " / " + descriptors.length + "：") + fwEscape(desc.label),
+                                "info", 8000
+                            );
+                            return switchToTab(desc).then(function (switched) {
+                                if (!switched) { failures += 1; return null; }
+                                return captureTabSnapshot(doc, desc, prevSig);
+                            }).then(function (snap) {
+                                if (!snap || !snap.nodes.length) { failures += 1; return; }
+                                snap.index = idx;
+                                snapshots.push(snap);
+                            });
+                        });
+                    });
+
+                    seq.then(function () {
+                        if (allTabsState.runId !== runId) { return null; }
+                        if (origDesc.btn && origDesc.btn.isConnected) {
+                            if (!isDescActive(origDesc)) { clickTabButton(origDesc.btn); }
+                        } else if (origDesc.tab && typeof origDesc.tab.setFocus === "function") {
+                            try { origDesc.tab.setFocus(); } catch (e) { /* ignore */ }
+                        }
+                        return waitForActive(origDesc, 900).then(function () { return allTabsWait(300); });
+                    }).then(function () {
+                        if (allTabsState.runId !== runId) { return; }
+                        allTabsState.busy = false;
+                        if (!snapshots.length) {
+                            updateToggleTabsButton();
+                            FormWorkbench.UI.ShowNotification(T("Could not expand additional tabs on this page.", "当前页面未能展开其他选项卡。"), "warning");
+                            return;
+                        }
+                        var live = findLiveAnchor(doc, origDesc);
+                        if (!live) {
+                            updateToggleTabsButton();
+                            FormWorkbench.UI.ShowNotification(T("Could not locate the active tab content to expand.", "未能定位当前激活 Tab 的内容区域。"), "warning");
+                            return;
+                        }
+                        injectAllTabsStyle(doc);
+                        var stack = buildAllTabsStack(doc, snapshots);
+                        if (!placeAllTabsStack(doc, live, stack, origDesc.label)) {
+                            updateToggleTabsButton();
+                            FormWorkbench.UI.ShowNotification(T("Could not expand additional tabs on this page.", "当前页面未能展开其他选项卡。"), "warning");
+                            return;
+                        }
+                        allTabsState.active = true;
+                        allTabsState.mode = "uci-live";
+                        allTabsState.doc = doc;
+                        allTabsState.origTabBtn = origDesc.btn || null;
+                        updateToggleTabsButton();
+                        showAllTabsPill(snapshots.length + 1);
+                        var total = snapshots.length + 1;
+                        if (failures) {
+                            FormWorkbench.UI.ShowNotification(
+                                T("Shown " + total + " of " + descriptors.length + " tabs on one page (" + failures + " could not be captured). Click 'Restore Tabs' to revert.", "已单页展开 " + total + " / " + descriptors.length + " 个 Tab（" + failures + " 个未能捕获）。点击「还原分页」可恢复。"),
+                                "warning"
+                            );
+                        } else {
+                            FormWorkbench.UI.ShowNotification(
+                                T("Shown all " + total + " tabs on one page. Click 'Restore Tabs' to revert.", "已单页展开全部 " + total + " 个 Tab。点击「还原分页」可恢复。"),
+                                "success"
+                            );
+                        }
+                    }).catch(function () {
+                        if (allTabsState.runId !== runId) { return; }
+                        allTabsState.busy = false;
+                        updateToggleTabsButton();
+                        FormWorkbench.UI.ShowNotification(T("Could not expand additional tabs on this page.", "当前页面未能展开其他选项卡。"), "warning");
+                    });
+                };
+
+                $("#fw-action-toggle-tabs").click(function () {
+                    try {
+                        expandAllTabsInPage();
                     } catch (e) {
                         FormWorkbench.Errors.WrongPageWarning();
                     }
@@ -6068,7 +7160,7 @@
                     var html = "<div class='fw-row-actions' style='margin-bottom:8px;flex-wrap:wrap;'>";
                     html += "<span class='fw-status-pill " + (log.exceptiondetails ? "fw-status-error" : "fw-status-active") + "'>" + (log.exceptiondetails ? fwEscape(T("Exception", "异常")) : fwEscape(T("Success", "成功"))) + "</span>";
                     html += "<span class='fw-type-badge'>" + fwEscape(log.messagename || "") + "</span>";
-                    html += "<span class='fw-type-badge'>" + fwEscape(log.typename || "") + "</span>";
+                    html += "<span class='fw-type-badge' title='" + fwEscape(log.typename || "") + "'>" + fwEscape(log.typename || "") + "</span>";
                     html += "<span class='fw-type-badge'>" + fwEscape(mode) + " · depth " + fwEscape(log.depth) + "</span>";
                     html += "<span class='fw-type-badge'>" + fwEscape(String(log.performanceexecutionduration == null ? "?" : log.performanceexecutionduration)) + " ms</span>";
                     html += "<button type='button' class='fw-link-btn' id='fw-trace-copy-stack'>" + fwEscape(T("Copy stack", "复制堆栈")) + "</button>";
@@ -6151,7 +7243,8 @@
                         var since = new Date(Date.now() - parseInt(hours, 10) * 3600 * 1000).toISOString();
                         filters.push("createdon ge " + since);
                     }
-                    var query = "plugintracelogs?$select=plugintracelogid,typename,messagename,primaryentity,primaryentityid,createdon,mode,operationtype,depth,performanceexecutionduration,messageblock,exceptiondetails,pluginstepid,correlationid&$orderby=createdon desc&$top=50";
+                    // plugintracelog has `primaryentity` (table name) but no `primaryentityid` column.
+                    var query = "plugintracelogs?$select=plugintracelogid,typename,messagename,primaryentity,createdon,mode,operationtype,depth,performanceexecutionduration,messageblock,exceptiondetails,pluginstepid,correlationid&$orderby=createdon desc&$top=50";
                     if (filters.length) {
                         query += "&$filter=" + encodeURIComponent(filters.join(" and "));
                     }
@@ -6476,11 +7569,11 @@
                         $("#fw-audit-only-changes").prop("checked", false);
                         $("#fw-audit-body").empty().append("<tr><td colspan='6' class='fw-muted-empty'>" + fwEscape(T("Loading audit history…", "正在加载审计历史…")) + "</td></tr>");
                         openAdvancedModal("#fw-audit-popup");
-                        // RetrieveRecordChangeHistory is an UNBOUND function; passing Target=@p as a
-                        // record reference is the only shape accepted by Dataverse.
+                        // RetrieveRecordChangeHistory is an UNBOUND function (no Microsoft.Dynamics.CRM. prefix);
+                        // passing Target=@p as a record reference is the only shape accepted by Dataverse.
                         fwGetEntitySetName(entityName).then(function (entitySetName) {
                             var target = encodeURIComponent(JSON.stringify({ "@odata.id": entitySetName + "(" + recordId + ")" }));
-                            return FormWorkbench.WebApi.fetchJson("Microsoft.Dynamics.CRM.RetrieveRecordChangeHistory(Target=@p)?@p=" + target, { annotations: true });
+                            return FormWorkbench.WebApi.fetchJson("RetrieveRecordChangeHistory(Target=@p)?@p=" + target, { annotations: true });
                         }).then(function (data) {
                             var details = (data && data.AuditDetailCollection && data.AuditDetailCollection.AuditDetails) || [];
                             auditState.raw = details;
@@ -6503,9 +7596,15 @@
                                 var time = audit.CreatedOn || audit.createdon || "";
                                 var user = "";
                                 try {
-                                    user = (audit.UserId && audit.UserId.Name) || (audit.UserId && audit.UserId.Id) || audit["userid@OData.Community.Display.V1.FormattedValue"] || "";
+                                    user = audit["_userid_value@OData.Community.Display.V1.FormattedValue"]
+                                        || audit["userid@OData.Community.Display.V1.FormattedValue"]
+                                        || (audit.UserId && audit.UserId.Name)
+                                        || (audit.UserId && audit.UserId.Id)
+                                        || audit._userid_value
+                                        || "";
                                 } catch (e) { user = ""; }
-                                var action = opLabel(audit.Operation);
+                                var opVal = audit.Operation !== undefined ? audit.Operation : audit.operation;
+                                var action = audit["operation@OData.Community.Display.V1.FormattedValue"] || opLabel(opVal);
                                 var maskFields = [];
                                 if (typeof d.AttributeMask === "string") { maskFields = d.AttributeMask.split(",").map(function (s) { return s.trim(); }).filter(Boolean); }
                                 else if (Array.isArray(d.AttributeMask)) { maskFields = d.AttributeMask; }
@@ -6987,6 +8086,7 @@
                         fwGetFormId: fwGetFormId,
                         fwGetEntitySetName: fwGetEntitySetName,
                         fwGetBase: fwGetBase,
+                        fwFetchCalculatedAttributes: fwFetchCalculatedAttributes,
                         fwRenderJsonInto: fwRenderJsonInto,
                         fwFmtTime: fwFmtTime,
                         fwFetchAttributeOptionSets: fwFetchAttributeOptionSets,

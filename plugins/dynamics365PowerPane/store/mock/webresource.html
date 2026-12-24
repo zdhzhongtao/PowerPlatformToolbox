@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Mock Custom WebResource</title>
+<style>
+  body { margin: 0; padding: 12px 14px; background: #f8fafc; color: #1f2937; font: 13px "Segoe UI", system-ui, sans-serif; }
+  .wr-pill { display: inline-block; padding: 5px 10px; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wr-pill" id="wr-out">WebResource loading…</div>
+<script>
+setTimeout(function () {
+  var el = document.getElementById("wr-out");
+  if (!el) { return; }
+  el.textContent = "WR-RENDERED · Custom HTML WebResource";
+  el.setAttribute("data-wr-ready", "1");
+}, 650);
+</script>
+</body>
+</html>

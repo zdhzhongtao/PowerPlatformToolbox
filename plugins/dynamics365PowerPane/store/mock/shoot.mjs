@@ -265,7 +265,7 @@ try {
     const sectionCount = await evaluate("document.querySelectorAll('.fw-section').length");
     const hasTrigger = await evaluate("!!document.getElementById('fw-trigger')");
     console.log("items:", itemCount, "sections:", sectionCount, "| in-page trigger present:", hasTrigger);
-    if (itemCount !== 68 || sectionCount !== 7) throw new Error(`unexpected item/section count: ${itemCount}/${sectionCount}`);
+    if (itemCount !== 67 || sectionCount !== 7) throw new Error(`unexpected item/section count: ${itemCount}/${sectionCount}`);
     if (hasTrigger) throw new Error("in-page trigger should not exist");
 
     await sleep(400);
@@ -374,10 +374,6 @@ try {
     if (!choiceReverted) throw new Error("UCI choice value prefixes were not reverted");
 
     await openDock();
-    await evaluate("document.getElementById('fw-action-schema-names').click()");
-    await sleep(200);
-    const lblSchema = await evaluate("window.Xrm.Page.getControl('name').getLabel()");
-    await openDock();
     await evaluate("document.getElementById('fw-action-schema-names-in-brackets').click()");
     await sleep(200);
     const lblBracket = await evaluate("window.Xrm.Page.getControl('name').getLabel()");
@@ -385,8 +381,8 @@ try {
     await evaluate("document.getElementById('fw-action-schema-names-in-brackets').click()");
     await sleep(200);
     const lblRestored = await evaluate("window.Xrm.Page.getControl('name').getLabel()");
-    if (lblSchema !== "name" || lblBracket !== "Account Name [name]" || lblRestored !== "Account Name") {
-        throw new Error("schema label transition unexpected: " + JSON.stringify({ lblSchema, lblBracket, lblRestored }));
+    if (lblBracket !== "Account Name [name]" || lblRestored !== "Account Name") {
+        throw new Error("schema label transition unexpected: " + JSON.stringify({ lblBracket, lblRestored }));
     }
     console.log("UCI choice values + schema label transition: OK");
 
@@ -486,7 +482,7 @@ try {
     await cdp2.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     const evaluate2 = makeEval(cdp2);
     const waitFor2 = makeWaitFor(evaluate2);
-    await waitFor2("document.querySelectorAll('.fw-opt-row').length === 68", "options rows");
+    await waitFor2("document.querySelectorAll('.fw-opt-row').length === 67", "options rows");
     await sleep(600);
     const firstGroupTitle = await evaluate2("document.querySelector('.fw-opt-group-title').textContent");
     if (firstGroupTitle !== "Session") throw new Error("options default language unexpected: " + firstGroupTitle);
@@ -503,7 +499,7 @@ try {
         document.getElementById('fw-opt-lang').value = 'zh';
         document.getElementById('save').click();
     })()`);
-    await waitFor2("document.querySelectorAll('.fw-opt-row').length === 68 && document.querySelector('.fw-opt-group-title') && document.querySelector('.fw-opt-group-title').textContent === '会话'", "options zh reload", 10000);
+    await waitFor2("document.querySelectorAll('.fw-opt-row').length === 67 && document.querySelector('.fw-opt-group-title') && document.querySelector('.fw-opt-group-title').textContent === '会话'", "options zh reload", 10000);
     await sleep(400);
     const zhState = await evaluate2("JSON.stringify({ lang: document.getElementById('fw-opt-lang').value, firstUnchecked: !document.getElementById('fw-action-fetch-xml').checked, customName: (document.querySelector('.fw-custom-name')||{}).value || '' })");
     console.log("options after zh save:", zhState);
@@ -539,7 +535,7 @@ try {
     await cdp3.send("Emulation.setDeviceMetricsOverride", { width: 380, height: 800, deviceScaleFactor: 1, mobile: false });
     const evaluate3 = makeEval(cdp3);
     const waitFor3 = makeWaitFor(evaluate3);
-    await waitFor3("document.querySelectorAll('.fw-sp-item').length === 68", "side panel items");
+    await waitFor3("document.querySelectorAll('.fw-sp-item').length === 67", "side panel items");
     await sleep(400);
     const spState = await evaluate3("JSON.stringify({ title: document.querySelector('.fw-sp-section-title').querySelector('.fw-sp-title-text').textContent, hasHidden: !!document.querySelector('.fw-sp-item[data-action-id=\"fw-action-fetch-xml\"]'), custom: !!document.querySelector('.fw-sp-item[data-action-id=\"fw-action-custom-0\"]'), lang: document.documentElement.lang })");
     console.log("side panel state:", spState);

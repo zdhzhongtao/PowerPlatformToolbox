@@ -127,14 +127,14 @@
             var id = String(s.solutionid || "").replace(/[{}]/g, "");
             var pubName = s.publisherid && s.publisherid.friendlyname ? s.publisherid.friendlyname : "";
             var $tr = $("<tr></tr>");
-            var $nameCell = $("<td></td>");
+            var $nameCell = $("<td></td>").attr("title", s.friendlyname || s.uniquename || id);
             $nameCell.append($("<strong></strong>").text(s.friendlyname || s.uniquename || id));
             var isDefaultSol = String(s.uniquename || "").toLowerCase() === "default" || id.toLowerCase() === "fd140aaf-4df4-11dd-bd17-0019b9312238";
             if (isDefaultSol) { $nameCell.append(" ").append($("<span class='fw-type-badge'></span>").text("Default")); }
             if (id === wsId) { $nameCell.append(" ").append($("<span class='fw-status-pill fw-status-active'></span>").text("WS")); }
             $tr.append($nameCell);
-            $tr.append($("<td></td>").append($("<code class='fw-copyable'></code>").text(s.uniquename || "").on("click", function () { fwCopy(s.uniquename, s.uniquename); })));
-            $tr.append($("<td></td>").text(pubName));
+            $tr.append($("<td></td>").attr("title", s.uniquename || "").append($("<code class='fw-copyable'></code>").text(s.uniquename || "").on("click", function () { fwCopy(s.uniquename, s.uniquename); })));
+            $tr.append($("<td></td>").attr("title", pubName).text(pubName));
             $tr.append($("<td></td>").text(s.version || ""));
             $tr.append($("<td></td>").append($("<span class='fw-type-badge'></span>").text(s.ismanaged ? T("Managed", "托管") : T("Unmanaged", "非托管"))));
             var $actions = $("<td class='fw-row-actions'></td>");
@@ -595,13 +595,13 @@
             var primary = f.triggers[0] || { events: f.actionsTouch ? T("Actions only", "仅 Actions") : "—", filteringAttributes: "" };
             var $tr = $("<tr></tr>").css("cursor", "pointer");
             if (f.id === flowsState.selected) { $tr.addClass("fw-row-selected"); }
-            var $name = $("<td></td>");
-            $name.append($("<strong></strong>").text(f.name));
-            if (f.actionsTouch && !f.triggers.length) { $name.append(" ").append($("<span class='fw-type-badge'></span>").text("Action")); }
+            var $name = $("<td></td>").attr("title", f.name);
+            $name.append($("<strong class='fw-trunc-line'></strong>").text(f.name));
+            if (f.actionsTouch && !f.triggers.length) { $name.append($("<span class='fw-type-badge'></span>").text("Action")); }
             $tr.append($name);
             $tr.append($("<td></td>").append($("<span class='fw-status-pill " + (f.stateCode === 1 ? "fw-status-active" : "fw-status-neutral") + "'></span>").text(f.state)));
-            $tr.append($("<td></td>").text(primary.events || ""));
-            $tr.append($("<td class='fw-cell-wrap'></td>").text(primary.filteringAttributes || ""));
+            $tr.append($("<td></td>").attr("title", primary.events || "").text(primary.events || ""));
+            $tr.append($("<td class='fw-cell-wrap'></td>").attr("title", primary.filteringAttributes || "").append($("<span class='fw-clamp-2'></span>").text(primary.filteringAttributes || "")));
             var $act = $("<td class='fw-row-actions'></td>");
             $act.append($("<button type='button' class='fw-link-btn'></button>").text(T("Runs", "运行历史")).on("click", function (ev) {
                 ev.stopPropagation();
@@ -641,7 +641,7 @@
             host.innerHTML = "<p class='fw-note'>" + e(T("Select a flow on the left to inspect Filter Rows, Scope and the full definition.", "选择左侧流程查看 Filter Rows、Scope 与完整定义。")) + "</p>";
             return;
         }
-        var html = "<p class='fw-panel-title'>" + e(f.name) + "</p>";
+        var html = "<p class='fw-detail-title' title='" + e(f.name) + "'>" + e(f.name) + "</p>";
         f.triggers.forEach(function (t) {
             html += "<div class='fw-event-row'>";
             html += "<span class='fw-type-badge'>" + e(t.type) + "</span>";
@@ -705,11 +705,11 @@
     function loadSteps() {
         var entityName = stepsState.entityName || ctx.fwGetEntityName();
         if (!entityName) {
-            $("#fw-steps-body").empty().append("<tr><td colspan='7' class='fw-muted-empty'>" + e(T("Open a record form first.", "请先打开一条记录表单。")) + "</td></tr>");
+            $("#fw-steps-body").empty().append("<tr><td colspan='8' class='fw-muted-empty'>" + e(T("Open a record form first.", "请先打开一条记录表单。")) + "</td></tr>");
             return;
         }
         stepsState.entityName = entityName;
-        $("#fw-steps-body").empty().append("<tr><td colspan='7' class='fw-muted-empty'>" + e(T("Loading plugin steps…", "正在加载插件步骤…")) + "</td></tr>");
+        $("#fw-steps-body").empty().append("<tr><td colspan='8' class='fw-muted-empty'>" + e(T("Loading plugin steps…", "正在加载插件步骤…")) + "</td></tr>");
         // In Dataverse, sdkmessageprocessingsteps binds to a table through _sdkmessagefilterid_value
         // (there is no primaryentity column on sdkmessageprocessingsteps).
         var encEntity = entityName.replace(/'/g, "''");
@@ -730,12 +730,20 @@
             if (!filterIds.length) {
                 return { steps: [], images: [], messages: messages, filterMap: filterMap };
             }
-            var stepSelect = "sdkmessageprocessingstepid,name,stage,mode,rank,filteringattributes,statecode,statuscode,_impersonatinguserid_value,_eventhandler_value,_sdkmessageid_value,_sdkmessagefilterid_value";
+            var stepSelect = "sdkmessageprocessingstepid,name,description,configuration,stage,mode,rank,filteringattributes,statecode,statuscode,_impersonatinguserid_value,_eventhandler_value,_plugintypeid_value,_sdkmessageid_value,_sdkmessagefilterid_value";
+            var stepExpand = "&$expand=plugintypeid($select=typename,friendlyname,assemblyname;$expand=pluginassemblyid($select=name,version,isolationmode))";
             var stepChunks = [];
             for (var i = 0; i < filterIds.length; i += 20) {
                 var slice = filterIds.slice(i, i + 20);
                 var expr = slice.map(function (fid) { return "_sdkmessagefilterid_value eq " + fid; }).join(" or ");
-                stepChunks.push(api("sdkmessageprocessingsteps?$select=" + stepSelect + "&$filter=(" + encodeURIComponent(expr) + ")&$orderby=stage,rank&$top=500"));
+                var baseStepUrl = "sdkmessageprocessingsteps?$select=" + stepSelect + "&$filter=(" + encodeURIComponent(expr) + ")&$orderby=stage,rank&$top=500";
+                stepChunks.push(
+                    api(baseStepUrl + stepExpand).catch(function () {
+                        return api(baseStepUrl + "&$expand=plugintypeid($select=typename,friendlyname,assemblyname)").catch(function () {
+                            return api(baseStepUrl);
+                        });
+                    })
+                );
             }
             return Promise.all(stepChunks).then(function (chunkRes) {
                 var steps = [];
@@ -777,12 +785,33 @@
                     || messages[msgId]
                     || (flt ? messages[flt._sdkmessageid_value || flt.sdkmessageid] : "")
                     || "";
+                var pt = s.plugintypeid || s.eventhandler_plugintype || {};
+                var asm = pt.pluginassemblyid || {};
+                var pluginType = pt.typename || pt.friendlyname
+                    || s["_plugintypeid_value@OData.Community.Display.V1.FormattedValue"]
+                    || s["_eventhandler_value@OData.Community.Display.V1.FormattedValue"]
+                    || "";
+                var shortClass = pluginType ? pluginType.split(".").pop() : "";
+                var assemblyName = asm.name || pt.assemblyname || "";
+                var assemblyVersion = asm.version || "";
+                var isolation = asm["isolationmode@OData.Community.Display.V1.FormattedValue"]
+                    || (asm.isolationmode === 2 ? "Sandbox" : asm.isolationmode === 1 ? "None" : "");
+                var assemblyDisplay = assemblyName
+                    ? (assemblyName + ".dll" + (assemblyVersion ? " (" + assemblyVersion + ")" : ""))
+                    : "";
                 // Dataverse sdkmessageprocessingstep.mode: 0 = Synchronous, 1 = Asynchronous
                 var isAsync = Number(s.mode) === 1;
                 var isSync = Number(s.mode) === 0;
                 return {
                     id: s.sdkmessageprocessingstepid,
                     name: s.name || s.sdkmessageprocessingstepid,
+                    pluginType: pluginType,
+                    shortClass: shortClass,
+                    assembly: assemblyName,
+                    assemblyDisplay: assemblyDisplay,
+                    isolation: isolation,
+                    configuration: s.configuration || "",
+                    description: s.description || "",
                     messageId: msgId,
                     message: msgName,
                     stage: stage,
@@ -798,9 +827,9 @@
                 };
             });
             renderSteps();
-            $("#fw-steps-desc").text(T("Every plugin step registered on the current table with filtering attributes and Pre/Post images.", "当前表注册的全部插件步骤、过滤字段与 Pre/Post Image。") + " · " + entityName);
+            $("#fw-steps-desc").text(T("Every plugin step registered on the current table with bound assembly (DLL), plugin class, filtering attributes and Pre/Post images.", "当前表注册的全部插件步骤、绑定程序集（DLL）、插件类名、过滤字段与 Pre/Post Image。") + " · " + entityName);
         }).catch(function (err) {
-            $("#fw-steps-body").empty().append("<tr><td colspan='7' class='fw-muted-empty fw-err-text'>" + e(T("Could not load plugin steps: ", "无法加载插件步骤：") + (err && err.message ? err.message : err)) + "</td></tr>");
+            $("#fw-steps-body").empty().append("<tr><td colspan='8' class='fw-muted-empty fw-err-text'>" + e(T("Could not load plugin steps: ", "无法加载插件步骤：") + (err && err.message ? err.message : err)) + "</td></tr>");
         });
     }
 
@@ -810,23 +839,29 @@
         var list = stepsState.rows.filter(function (s) {
             if (asyncOnly && s.modeCode !== 1) { return false; }
             if (!q) { return true; }
-            var hay = (s.name + " " + s.message + " " + s.stage + " " + s.filteringAttributes + " " + s.images.map(function (img) { return (img.name || "") + " " + (img.attributes || ""); }).join(" ")).toLowerCase();
+            var hay = (s.name + " " + s.pluginType + " " + s.assemblyDisplay + " " + s.message + " " + s.stage + " " + s.filteringAttributes + " " + s.images.map(function (img) { return (img.name || "") + " " + (img.attributes || ""); }).join(" ")).toLowerCase();
             return hay.indexOf(q) > -1;
         });
         var $body = $("#fw-steps-body").empty();
         if (!list.length) {
-            $body.append("<tr><td colspan='7' class='fw-muted-empty'>" + e(T("No plugin steps match.", "没有匹配的插件步骤。")) + "</td></tr>");
+            $body.append("<tr><td colspan='8' class='fw-muted-empty'>" + e(T("No plugin steps match.", "没有匹配的插件步骤。")) + "</td></tr>");
         }
         var frag = document.createDocumentFragment();
         list.forEach(function (s) {
             var $tr = $("<tr></tr>").css("cursor", "pointer");
             if (s.id === stepsState.selected) { $tr.addClass("fw-row-selected"); }
             if (s.stateCode !== 0) { $tr.addClass("fw-row-danger"); }
-            $tr.append($("<td></td>").append($("<span class='fw-type-badge'></span>").text(s.message || "—")));
-            $tr.append($("<td></td>").text(s.stage));
+            $tr.append($("<td></td>").append($("<span class='fw-type-badge'></span>").attr("title", s.message || "").text(s.message || "—")));
+            var $pluginCell = $("<td class='fw-cell-wrap'></td>");
+            $pluginCell.append($("<strong class='fw-trunc-line'></strong>").text(s.shortClass || s.name).attr("title", s.pluginType || s.name));
+            if (s.assemblyDisplay) {
+                $pluginCell.append($("<div class='fw-note fw-trunc-line' style='margin:2px 0 0;'></div>").text(s.assemblyDisplay).attr("title", s.assemblyDisplay));
+            }
+            $tr.append($pluginCell);
+            $tr.append($("<td></td>").attr("title", s.stage).text(s.stage));
             $tr.append($("<td></td>").text(s.mode));
             $tr.append($("<td></td>").text(String(s.rank)));
-            $tr.append($("<td class='fw-cell-wrap'></td>").text(s.filteringAttributes || ""));
+            $tr.append($("<td class='fw-cell-wrap'></td>").attr("title", s.filteringAttributes || "").append($("<span class='fw-clamp-2'></span>").text(s.filteringAttributes || "")));
             $tr.append($("<td></td>").append($("<span class='fw-status-pill " + (s.stateCode === 0 ? "fw-status-active" : "fw-status-neutral") + "'></span>").text(s.state)));
             var $act = $("<td class='fw-row-actions'></td>");
             $act.append($("<button type='button' class='fw-link-btn fw-link-danger'></button>")
@@ -854,16 +889,24 @@
         var host = document.getElementById("fw-steps-detail");
         if (!host) { return; }
         if (!s) {
-            host.innerHTML = "<p class='fw-note'>" + e(T("Select a step on the left to inspect Pre/Post images, impersonating user and configuration.", "选择左侧步骤查看 Pre/Post Image、模拟用户与完整配置。")) + "</p>";
+            host.innerHTML = "<p class='fw-note'>" + e(T("Select a step on the left to inspect bound DLL/class, Pre/Post images, impersonating user and configuration.", "选择左侧步骤查看绑定的 DLL/类名、Pre/Post Image、模拟用户与完整配置。")) + "</p>";
             return;
         }
-        var html = "<p class='fw-panel-title'>" + e(s.name) + "</p>";
+        var html = "<p class='fw-detail-title' title='" + e(s.name) + "'>" + e(s.name) + "</p>";
         html += "<div class='fw-kv'>";
+        html += "<div class='fw-kv-item'><span class='fw-kv-k'>" + e(T("Assembly (DLL)", "程序集 (DLL)")) + "</span><span class='fw-kv-v'><code class='fw-copyable fw-step-copy' data-copy='" + e(s.assemblyDisplay || s.assembly || "") + "'>" + e(s.assemblyDisplay || "—") + "</code>" + (s.isolation ? " · " + e(s.isolation) : "") + "</span></div>";
+        html += "<div class='fw-kv-item'><span class='fw-kv-k'>" + e(T("Plugin Class (TypeName)", "插件类 (TypeName)")) + "</span><span class='fw-kv-v'><code class='fw-copyable fw-step-copy' data-copy='" + e(s.pluginType || "") + "'>" + e(s.pluginType || "—") + "</code></span></div>";
         html += "<div class='fw-kv-item'><span class='fw-kv-k'>" + e(T("Message", "消息")) + "</span><span class='fw-kv-v'>" + e(s.message || "—") + "</span></div>";
         html += "<div class='fw-kv-item'><span class='fw-kv-k'>" + e(T("Stage / Mode / Rank", "阶段 / 模式 / 顺序")) + "</span><span class='fw-kv-v'>" + e(s.stage + " · " + s.mode + " · " + s.rank) + "</span></div>";
         html += "<div class='fw-kv-item'><span class='fw-kv-k'>" + e(T("Impersonating User", "模拟用户")) + "</span><span class='fw-kv-v'>" + e(s.impersonatingUser || "(caller)") + "</span></div>";
         html += "<div class='fw-kv-item'><span class='fw-kv-k'>" + e(T("Filtering Attributes", "过滤字段")) + "</span><span class='fw-kv-v'>" + e(s.filteringAttributes || "(none)") + "</span></div>";
+        if (s.description) {
+            html += "<div class='fw-kv-item'><span class='fw-kv-k'>" + e(T("Description", "描述")) + "</span><span class='fw-kv-v'>" + e(s.description) + "</span></div>";
+        }
         html += "</div>";
+        if (s.configuration) {
+            html += "<p class='fw-panel-title' style='margin-top:10px;'>" + e(T("Unsecure Configuration", "自定义配置 (Configuration)")) + "</p><pre class='fw-code' style='max-height:110px;'>" + e(s.configuration) + "</pre>";
+        }
         html += "<p class='fw-panel-title' style='margin-top:10px;'>" + e(T("Pre / Post Images", "Pre / Post 映像")) + "</p>";
         if (!s.images || !s.images.length) {
             html += "<p class='fw-note'>" + e(T("No step images registered.", "未注册 Step Image。")) + "</p>";
@@ -871,12 +914,18 @@
             html += "<div class='fw-table-wrap' style='max-height:180px;'><table class='fw-table'><thead><tr><th class='fw-th-plain'>" + e(T("Image", "映像")) + "</th><th class='fw-th-plain'>" + e(T("Type", "类型")) + "</th><th class='fw-th-plain'>" + e(T("Attributes", "字段")) + "</th></tr></thead><tbody>";
             s.images.forEach(function (img) {
                 var type = img.imagetype === 0 ? "PreImage" : img.imagetype === 1 ? "PostImage" : img.imagetype === 2 ? "Both" : String(img.imagetype);
-                html += "<tr><td>" + e(img.name) + "</td><td><span class='fw-type-badge'>" + e(type) + "</span></td><td>" + e(img.attributes || "(all)") + "</td></tr>";
+                html += "<tr><td title='" + e(img.name) + "'>" + e(img.name) + "</td><td><span class='fw-type-badge'>" + e(type) + "</span></td><td class='fw-cell-wrap' title='" + e(img.attributes || "(all)") + "'><span class='fw-clamp-2'>" + e(img.attributes || "(all)") + "</span></td></tr>";
             });
             html += "</tbody></table></div>";
         }
         html += "<p class='fw-panel-title' style='margin-top:10px;'>" + e(T("Raw step", "步骤原始数据")) + "</p><pre class='fw-code' style='max-height:140px;'>" + e(JSON.stringify(s.raw, null, 2)) + "</pre>";
         host.innerHTML = html;
+        host.querySelectorAll(".fw-step-copy").forEach(function (el) {
+            el.addEventListener("click", function () {
+                var val = el.getAttribute("data-copy");
+                if (val) { fwCopy(val, val); }
+            });
+        });
     }
 
     function toggleStepState(s) {
@@ -991,10 +1040,10 @@
         list.forEach(function (c) {
             var $tr = $("<tr></tr>").css("cursor", "pointer");
             if (c.id === commandsState.selected) { $tr.addClass("fw-row-selected"); }
-            $tr.append($("<td></td>").append($("<strong></strong>").text(c.name)).append($("<div class='fw-note'></div>").text(c.uniqueName)));
-            $tr.append($("<td></td>").text(c.location));
+            $tr.append($("<td></td>").append($("<strong class='fw-trunc-line'></strong>").attr("title", c.name).text(c.name)).append($("<div class='fw-note fw-trunc-line' style='margin:2px 0 0;'></div>").attr("title", c.uniqueName).text(c.uniqueName)));
+            $tr.append($("<td></td>").attr("title", c.location).text(c.location));
             $tr.append($("<td></td>").append($("<span class='fw-type-badge'></span>").text(c.type)));
-            $tr.append($("<td></td>").text(c.binding));
+            $tr.append($("<td></td>").attr("title", c.binding).text(c.binding));
             $tr.on("click", function () {
                 commandsState.selected = c.id;
                 $("#fw-commands-body tr").removeClass("fw-row-selected");
@@ -1015,7 +1064,10 @@
             host.innerHTML = "<p class='fw-note'>" + e(T("Select a command on the left to inspect its Visible and OnSelect formulas.", "选择左侧命令查看 Visible 与 OnSelect 公式。")) + "</p>";
             return;
         }
-        var html = "<p class='fw-panel-title'>" + e(c.name) + " <code>" + e(c.uniqueName) + "</code></p>";
+        var html = "<p class='fw-detail-title' title='" + e(c.name + (c.uniqueName ? " · " + c.uniqueName : "")) + "'>" + e(c.name) + "</p>";
+        if (c.uniqueName) {
+            html += "<p class='fw-note' style='margin-top:-4px;margin-bottom:8px;'><code class='fw-copyable'>" + e(c.uniqueName) + "</code></p>";
+        }
         html += "<p class='fw-panel-title'>" + e(T("Visible (Power Fx)", "可见性公式 (Power Fx)")) + "</p><pre class='fw-code'>" + e(c.visible || "(empty)") + "</pre>";
         html += "<p class='fw-panel-title' style='margin-top:8px;'>" + e(T("OnSelect (Power Fx / JS)", "OnSelect 公式 / JS")) + "</p><pre class='fw-code'>" + e(c.onselect || "(empty)") + "</pre>";
         html += "<p class='fw-panel-title' style='margin-top:8px;'>" + e(T("Raw appaction", "原始 appaction")) + "</p><pre class='fw-code' style='max-height:120px;'>" + e(JSON.stringify(c.raw, null, 2)) + "</pre>";
@@ -1096,9 +1148,9 @@
         list.forEach(function (r) {
             var $tr = $("<tr></tr>").css("cursor", "pointer");
             if (r.id === recycleState.selected) { $tr.addClass("fw-row-selected"); }
-            $tr.append($("<td></td>").text(r.name));
-            $tr.append($("<td></td>").text(r.deletedOn));
-            $tr.append($("<td></td>").text(r.deletedBy));
+            $tr.append($("<td></td>").attr("title", r.name).text(r.name));
+            $tr.append($("<td></td>").attr("title", r.deletedOn).text(r.deletedOn));
+            $tr.append($("<td></td>").attr("title", r.deletedBy).text(r.deletedBy));
             var $act = $("<td class='fw-row-actions'></td>");
             $act.append($("<button type='button' class='fw-link-btn fw-link-danger'></button>").text(T("Restore", "恢复")).on("click", function (ev) {
                 ev.stopPropagation();
@@ -1110,7 +1162,7 @@
                 $("#fw-recycle-body tr").removeClass("fw-row-selected");
                 $tr.addClass("fw-row-selected");
                 var host = document.getElementById("fw-recycle-preview");
-                host.innerHTML = "<p class='fw-panel-title'>" + e(r.name) + "</p><div id='fw-recycle-json'></div>";
+                host.innerHTML = "<p class='fw-detail-title' title='" + e(r.name) + "'>" + e(r.name) + "</p><div id='fw-recycle-json'></div>";
                 ctx.fwRenderJsonInto(document.getElementById("fw-recycle-json"), r.raw, { height: "280px" });
             });
             frag.appendChild($tr[0]);
@@ -1262,7 +1314,7 @@
         list.forEach(function (a) {
             var $tr = $("<tr></tr>").css("cursor", "pointer");
             if (a.id === customApiState.selected) { $tr.addClass("fw-row-selected"); }
-            $tr.append($("<td></td>").append($("<strong></strong>").text(a.name)).append($("<div class='fw-note'></div>").text(a.display)));
+            $tr.append($("<td></td>").append($("<strong class='fw-trunc-line'></strong>").attr("title", a.name).text(a.name)).append($("<div class='fw-note fw-trunc-line' style='margin:2px 0 0;'></div>").attr("title", a.display).text(a.display)));
             $tr.append($("<td></td>").append($("<span class='fw-type-badge'></span>").text(a.binding)));
             $tr.on("click", function () {
                 customApiState.selected = a.id;
@@ -1282,7 +1334,11 @@
 
     function selectCustomApi(a) {
         customApiState.current = a;
-        document.getElementById("fw-customapi-selected").textContent = a.name;
+        var selEl = document.getElementById("fw-customapi-selected");
+        if (selEl) {
+            selEl.textContent = a.name;
+            selEl.setAttribute("title", a.name);
+        }
         var template = a.kind === "customapi" ? buildApiTemplate(a) : (a.raw && a.raw.parammapping ? a.raw.parammapping : {});
         document.getElementById("fw-customapi-params").value = JSON.stringify(template, null, 2);
         document.getElementById("fw-customapi-result").innerHTML = "";
@@ -1365,32 +1421,14 @@
             if (v && typeof v === "object" && "Value" in v) { return !!v.Value; }
             return !!v;
         }
-        Promise.all([
-            api("EntityDefinitions(LogicalName='" + encodeURIComponent(entityName) + "')?$select=LogicalName,DisplayName,MetadataId,EntitySetName,IsAuditEnabled,ChangeTrackingEnabled,IsActivity,IsCustomEntity,IsManaged,IsValidForAdvancedFind,TableType,EntityColor,DataSourceId,IsKnowledgeManagementEnabled,IsConnectionsEnabled,IsValidForQueue,IsOptimisticConcurrencyEnabled,HasNotes,HasActivities,IsRecycleBinEnabled").catch(function () {
-                return api("EntityDefinitions(LogicalName='" + encodeURIComponent(entityName) + "')?$select=LogicalName,MetadataId,EntitySetName,IsAuditEnabled,ChangeTrackingEnabled,IsCustomEntity,IsManaged,TableType").catch(function () {
-                    return api("EntityDefinitions(LogicalName='" + encodeURIComponent(entityName) + "')?$select=LogicalName,MetadataId,EntitySetName,IsAuditEnabled,ChangeTrackingEnabled,IsCustomEntity,IsManaged");
-                });
-            }),
-            api("EntityDefinitions(LogicalName='" + encodeURIComponent(entityName) + "')/Attributes?$select=LogicalName,AttributeType,SourceType,FormulaDefinition,IsCustomAttribute,AutoNumberFormat&$top=1000").catch(function () { return { value: [] }; })
-        ]).then(function (res) {
-            var meta = res[0] || {};
-            var attrs = (res[1] && res[1].value) || [];
+        api("EntityDefinitions(LogicalName='" + encodeURIComponent(entityName) + "')?$select=LogicalName,DisplayName,MetadataId,EntitySetName,IsAuditEnabled,ChangeTrackingEnabled,IsActivity,IsCustomEntity,IsManaged,IsValidForAdvancedFind,TableType,EntityColor,DataSourceId,IsKnowledgeManagementEnabled,IsConnectionsEnabled,IsValidForQueue,IsOptimisticConcurrencyEnabled,HasNotes,HasActivities").catch(function () {
+            return api("EntityDefinitions(LogicalName='" + encodeURIComponent(entityName) + "')?$select=LogicalName,MetadataId,EntitySetName,IsAuditEnabled,ChangeTrackingEnabled,IsCustomEntity,IsManaged,TableType").catch(function () {
+                return api("EntityDefinitions(LogicalName='" + encodeURIComponent(entityName) + "')?$select=LogicalName,MetadataId,EntitySetName,IsAuditEnabled,ChangeTrackingEnabled,IsCustomEntity,IsManaged");
+            });
+        }).then(function (meta) {
+            meta = meta || {};
             var tableType = meta.TableType;
             var tableTypeLabel = tableType === "Standard" ? "Standard" : tableType === "Elastic" ? "Elastic" : tableType === "Virtual" ? "Virtual" : (tableType || T("Unknown", "未知"));
-            var changed = [];
-            attrs.forEach(function (a) {
-                var st = a.SourceType === null || a.SourceType === undefined ? 0 : Number(a.SourceType);
-                var isPrompt = /Prompt/i.test(String(a.AttributeType || ""));
-                // Dataverse SourceType: 0 = Simple, 1 = Calculated, 2 = Rollup, 3 = Formula (Power Fx)
-                if (st === 1 || st === 2 || st === 3 || a.FormulaDefinition || isPrompt) {
-                    var kind = isPrompt ? "AI Prompt"
-                        : st === 1 ? "Calculated"
-                        : st === 2 ? "Rollup"
-                        : st === 3 ? "Formula"
-                        : "Formula / Calculated";
-                    changed.push({ logical: a.LogicalName, type: a.AttributeType || "", kind: kind, definition: a.FormulaDefinition || "" });
-                }
-            });
             var auditOn = boolProp(meta.IsAuditEnabled);
             var advFindOn = meta.IsValidForAdvancedFind === undefined ? true : boolProp(meta.IsValidForAdvancedFind);
             var html = "<div class='fw-kv' style='margin-bottom:10px;'>";
@@ -1400,7 +1438,7 @@
                 [T("Entity Set Name", "集合名"), meta.EntitySetName || ""],
                 [T("Change Tracking", "更改跟踪"), boolProp(meta.ChangeTrackingEnabled) ? T("Enabled", "已启用") : T("Disabled", "未启用")],
                 [T("Audit", "审计"), auditOn ? T("Enabled", "已开启") : T("Disabled", "未启用")],
-                [T("Recycle Bin", "回收站"), meta.IsRecycleBinEnabled === undefined ? T("Not reported", "未返回") : (boolProp(meta.IsRecycleBinEnabled) ? T("Enabled", "已启用") : T("Disabled", "未启用"))],
+                [T("Notes / Activities", "注释 / 活动"), (boolProp(meta.HasNotes) ? T("Notes", "注释") : "—") + " · " + (boolProp(meta.HasActivities) ? T("Activities", "活动") : "—")],
                 [T("Advanced Find", "高级查找"), advFindOn ? T("Yes", "是") : T("No", "否")],
                 [T("Managed", "托管"), boolProp(meta.IsManaged) ? T("Managed", "托管") : T("Unmanaged", "非托管")],
                 [T("Custom Table", "自定义表"), boolProp(meta.IsCustomEntity) ? T("Yes", "是") : T("No", "否")]
@@ -1409,16 +1447,7 @@
                 html += "<div class='fw-kv-item'><span class='fw-kv-k'>" + e(pair[0]) + "</span><span class='fw-kv-v'>" + e(pair[1]) + "</span></div>";
             });
             html += "</div>";
-            html += "<p class='fw-panel-title'>" + e(T("Power Fx Formula / Rollup / AI Prompt columns", "Power Fx Formula / 汇总列 / AI Prompt 列")) + "</p>";
-            if (!changed.length) {
-                html += "<p class='fw-note'>" + e(T("No formula, rollup or prompt columns were returned for this table.", "未返回该表的 Formula / 汇总 / Prompt 列。")) + "</p>";
-            } else {
-                html += "<div class='fw-table-wrap' style='max-height:260px;'><table class='fw-table'><thead><tr><th class='fw-th-plain'>" + e(T("Logical Name", "逻辑名")) + "</th><th class='fw-th-plain'>" + e(T("Type", "类型")) + "</th><th class='fw-th-plain'>" + e(T("Definition", "定义")) + "</th></tr></thead><tbody>";
-                changed.forEach(function (c) {
-                    html += "<tr><td><code>" + e(c.logical) + "</code></td><td><span class='fw-type-badge'>" + e(c.kind) + "</span></td><td class='fw-cell-wrap'><pre class='fw-code' style='max-height:100px;margin:0;'>" + e(c.definition || "(empty)") + "</pre></td></tr>";
-                });
-                html += "</tbody></table></div>";
-            }
+            html += "<p class='fw-note'>" + e(T("Calculated, rollup, Formula and AI Prompt columns are listed on the Calculated / Rollup / Formula tab.", "计算列、汇总列、Formula 与 AI Prompt 列请在「计算/汇总/公式列」页签查看。")) + "</p>";
             host.innerHTML = html;
             tableInfoState.loaded = true;
         }).catch(function (err) {
@@ -1436,7 +1465,7 @@
         btn.type = "button";
         btn.className = "fw-subtab";
         btn.setAttribute("data-tab", "tableinfo");
-        btn.textContent = T("Table Info", "表类型与公式列");
+        btn.textContent = T("Table Overview", "表概览");
         tabs.appendChild(btn);
         btn.addEventListener("click", function () {
             var entityName = ctx.fwGetEntityName();
@@ -1595,7 +1624,7 @@
             } else {
                 html += "<div class='fw-table-wrap' style='max-height:220px;'><table class='fw-table'><thead><tr><th class='fw-th-plain'>" + e(T("Display Name", "显示名称")) + "</th><th class='fw-th-plain'>" + e(T("Logical Name", "逻辑名")) + "</th><th class='fw-th-plain'>" + e(T("Connector", "连接器")) + "</th><th class='fw-th-plain'>" + e(T("State", "状态")) + "</th></tr></thead><tbody>";
                 unbound.forEach(function (c) {
-                    html += "<tr class='fw-row-warn'><td>" + e(c.connectionreferencedisplayname || "") + "</td><td><code>" + e(c.connectionreferencelogicalname || "") + "</code></td><td class='fw-cell-wrap'>" + e(c.connectorid || "") + "</td><td>" + e(c["statecode@OData.Community.Display.V1.FormattedValue"] || c.statecode) + "</td></tr>";
+                    html += "<tr class='fw-row-warn'><td title='" + e(c.connectionreferencedisplayname || "") + "'>" + e(c.connectionreferencedisplayname || "") + "</td><td title='" + e(c.connectionreferencelogicalname || "") + "'><code>" + e(c.connectionreferencelogicalname || "") + "</code></td><td class='fw-cell-wrap' title='" + e(c.connectorid || "") + "'><span class='fw-clamp-2'>" + e(c.connectorid || "") + "</span></td><td>" + e(c["statecode@OData.Community.Display.V1.FormattedValue"] || c.statecode) + "</td></tr>";
                 });
                 html += "</tbody></table></div>";
             }
@@ -1605,7 +1634,7 @@
             } else {
                 html += "<div class='fw-table-wrap' style='max-height:220px;'><table class='fw-table'><thead><tr><th class='fw-th-plain'>" + e(T("Flow", "流程")) + "</th><th class='fw-th-plain'>" + e(T("State", "状态")) + "</th><th class='fw-th-plain'>" + e(T("Actions", "操作")) + "</th></tr></thead><tbody>";
                 offFlows.forEach(function (f) {
-                    html += "<tr class='fw-row-warn'><td>" + e(f.name || f.workflowid) + "</td><td><span class='fw-status-pill fw-status-neutral'>" + e(f.statecode === 0 ? T("Draft/Off", "草稿 / 关闭") : f.statecode) + "</span></td><td><button type='button' class='fw-link-btn fw-alm-open-flow' data-id='" + e(f.workflowidunique || f.workflowid) + "'>" + e(T("Open editor", "打开编辑器")) + "</button></td></tr>";
+                    html += "<tr class='fw-row-warn'><td title='" + e(f.name || f.workflowid) + "'>" + e(f.name || f.workflowid) + "</td><td><span class='fw-status-pill fw-status-neutral'>" + e(f.statecode === 0 ? T("Draft/Off", "草稿 / 关闭") : f.statecode) + "</span></td><td class='fw-td-actions'><button type='button' class='fw-link-btn fw-alm-open-flow' data-id='" + e(f.workflowidunique || f.workflowid) + "'>" + e(T("Open editor", "打开编辑器")) + "</button></td></tr>";
                 });
                 html += "</tbody></table></div>";
             }
